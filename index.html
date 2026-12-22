@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#176b53">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My হিসাব"><title>My হিসাব</title>
+<style>
+:root{font-family:system-ui,"Noto Sans Bengali",sans-serif;color:#17221d;background:#f3f6f4}
+*{box-sizing:border-box}body{margin:0}.top{background:#176b53;color:white;padding:20px 16px 18px}
+h1{font-size:23px;margin:0 0 8px}.sub{opacity:.85;font-size:13px}
+main{padding:14px;max-width:650px;margin:auto}.row{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:white;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 2px 10px #142b1c0d}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat small{color:#65756b}.stat b{display:block;font-size:20px;margin-top:5px}
+input,select,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #d7e1da;background:white;min-width:0}
+input,select{width:100%;margin:5px 0}button{background:#176b53;color:white;border:0;font-weight:600;cursor:pointer}
+button.alt{background:#e7f1eb;color:#176b53}button.danger{background:#a83232}.half{flex:1 1 45%}
+h2{font-size:17px;margin:0 0 10px}.tx{border-top:1px solid #edf1ee;padding:10px 0;display:flex;justify-content:space-between;gap:8px}
+.tx small{display:block;color:#718078}.amt{font-weight:700;white-space:nowrap}.income{color:#16804b}.expense{color:#bd3b3b}
+label{font-size:13px;color:#52635a}#items{max-height:340px;overflow:auto}
+</style></head><body>
+<header class="top"><h1>My হিসাব</h1><div class="sub" id="subtitle">ব্যক্তিগত আয়-ব্যয়ের হিসাব</div></header>
+<main>
+<div class="row" style="justify-content:space-between;align-items:center">
+<select id="profile" style="flex:1" aria-label="Profile"></select>
+<button class="alt" id="lang" onclick="toggleLang()">English</button>
+</div>
+<section class="card"><h2 id="summaryTitle">সারসংক্ষেপ</h2>
+<div class="stats">
+<div class="stat"><small id="incLabel">মোট আয় (৳)</small><b id="income">৳0.00</b></div>
+<div class="stat"><small id="expLabel">মোট ব্যয় (৳)</small><b id="expense">৳0.00</b></div>
+<div class="stat"><small id="balLabel">অবশিষ্ট (৳)</small><b id="balance">৳0.00</b></div>
+<div class="stat"><small id="usdLabel">USD ব্যালেন্স</small><b id="usd">$0.00</b></div>
+</div></section>
+<section class="card"><h2 id="addTitle">নতুন লেনদেন</h2>
+<div class="row"><div class="half"><label id="typeLabel">ধরন</label><select id="type"><option value="income">আয়</option><option value="expense">ব্যয়</option></select></div>
+<div class="half"><label id="currencyLabel">মুদ্রা</label><select id="currency"><option>BDT</option><option>USD</option></select></div></div>
+<label id="amountLabel">পরিমাণ</label><input id="amount" type="number" min="0.01" step="0.01" placeholder="পরিমাণ">
+<label id="noteLabel">বিবরণ</label><input id="note" placeholder="যেমন: বেতন, বাজার">
+<label id="dateLabel">তারিখ</label><input id="date" type="date">
+<button style="width:100%;margin-top:7px" onclick="addTx()" id="saveBtn">হিসাব যোগ করুন</button>
+</section>
+<section class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 id="historyTitle">লেনদেনের তালিকা</h2><button class="alt" onclick="exportCSV()" id="exportBtn">CSV Export</button></div><div id="items"></div></section>
+<section class="card"><h2 id="profileTitle">প্রোফাইল</h2><div class="row"><input id="newProfile" placeholder="নতুন প্রোফাইলের নাম" class="half"><button onclick="addProfile()">যোগ</button></div>
+<div class="row"><button class="alt" onclick="backup()">Backup JSON</button><label class="alt" style="padding:11px;border-radius:9px">Restore JSON<input type="file" accept=".json,application/json" onchange="restore(event)" style="display:none"></label></div>
+<p class="sub" id="localNotice">তথ্য এই ফোনের অ্যাপেই সংরক্ষিত থাকে। Google Login/Drive Sync এখনো যুক্ত হয়নি।</p></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let lang='bn', data=JSON.parse(localStorage.getItem('myhisab_v1')||'{"profiles":["আমার হিসাব"],"active":"আমার হিসাব","tx":[]}');
+const words={bn:{subtitle:'ব্যক্তিগত আয়-ব্যয়ের হিসাব',summaryTitle:'সারসংক্ষেপ',incLabel:'মোট আয় (৳)',expLabel:'মোট ব্যয় (৳)',balLabel:'অবশিষ্ট (৳)',usdLabel:'USD ব্যালেন্স',addTitle:'নতুন লেনদেন',typeLabel:'ধরন',currencyLabel:'মুদ্রা',amountLabel:'পরিমাণ',noteLabel:'বিবরণ',dateLabel:'তারিখ',saveBtn:'হিসাব যোগ করুন',historyTitle:'লেনদেনের তালিকা',exportBtn:'CSV Export',profileTitle:'প্রোফাইল',localNotice:'তথ্য এই ফোনের অ্যাপেই সংরক্ষিত থাকে। Google Login/Drive Sync এখনো যুক্ত হয়নি.'},
+en:{subtitle:'Personal income and expense tracker',summaryTitle:'Summary',incLabel:'Total income (৳)',expLabel:'Total expense (৳)',balLabel:'Balance (৳)',usdLabel:'USD balance',addTitle:'New transaction',typeLabel:'Type',currencyLabel:'Currency',amountLabel:'Amount',noteLabel:'Description',dateLabel:'Date',saveBtn:'Add transaction',historyTitle:'Transactions',exportBtn:'Export CSV',profileTitle:'Profiles',localNotice:'Data is stored on this phone only. Google Login/Drive Sync is not connected yet.'}};
+function save(){localStorage.setItem('myhisab_v1',JSON.stringify(data));render()}
+function t(k){return words[lang][k]||k}
+function toggleLang(){lang=lang==='bn'?'en':'bn';$('lang').textContent=lang==='bn'?'English':'বাংলা';Object.keys(words[lang]).forEach(k=>{if($(k))$(k).textContent=t(k)});render()}
+function money(n,c){return (c==='USD'?'$':'৳')+Number(n).toFixed(2)}
+function render(){
+$('profile').innerHTML=data.profiles.map(p=>`<option ${p===data.active?'selected':''}>${esc(p)}</option>`).join('');
+let tx=data.tx.filter(x=>x.profile===data.active), sums={BDT:{income:0,expense:0},USD:{income:0,expense:0}};
+tx.forEach(x=>sums[x.currency][x.type]+=Number(x.amount));
+$('income').textContent=money(sums.BDT.income,'BDT');$('expense').textContent=money(sums.BDT.expense,'BDT');$('balance').textContent=money(sums.BDT.income-sums.BDT.expense,'BDT');$('usd').textContent=money(sums.USD.income-sums.USD.expense,'USD');
+$('items').innerHTML=tx.slice().reverse().map(x=>`<div class="tx"><div><b>${esc(x.note|| (x.type==='income'?'Income':'Expense'))}</b><small>${esc(x.date)} · ${x.currency}</small><small><button class="alt" onclick="editTx('${x.id}')">Edit</button> <button class="danger" onclick="delTx('${x.id}')">Delete</button></small></div><span class="amt ${x.type}">${x.type==='income'?'+':'−'}${money(x.amount,x.currency)}</span></div>`).join('')||'<p class="sub">No transactions yet.</p>';
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addTx(){let amount=Number($('amount').value);if(!(amount>0)){alert('সঠিক পরিমাণ লিখুন');return}data.tx.push({id:String(Date.now()),profile:data.active,type:$('type').value,currency:$('currency').value,amount,note:$('note').value,date:$('date').value||new Date().toISOString().slice(0,10)});$('amount').value='';$('note').value='';save()}
+function delTx(id){if(confirm('এই লেনদেন মুছবেন?')){data.tx=data.tx.filter(x=>x.id!==id);save()}}
+function editTx(id){let x=data.tx.find(x=>x.id===id);let n=prompt('নতুন পরিমাণ',x.amount);if(n!==null&&Number(n)>0){x.amount=Number(n);save()}}
+function addProfile(){let p=$('newProfile').value.trim();if(p&&!data.profiles.includes(p)){data.profiles.push(p);data.active=p;$('newProfile').value='';save()}}
+$('profile').onchange=e=>{data.active=e.target.value;save()};
+function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.href=u;a.download='my-hisab-backup.json';a.click();URL.revokeObjectURL(u)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.profiles)||!Array.isArray(d.tx))throw 0;data=d;save();alert('Restore successful')}catch(_){alert('Invalid backup file')}};r.readAsText(f)}
+function exportCSV(){let rows=[['Date','Profile','Type','Currency','Amount','Description'],...data.tx.map(x=>[x.date,x.profile,x.type,x.currency,x.amount,x.note])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='my-hisab.csv';a.click()}
+$('date').value=new Date().toISOString().slice(0,10);render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
