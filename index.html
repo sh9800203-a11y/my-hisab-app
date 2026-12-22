@@ -30,10 +30,17 @@ function decodeGoogleCredential(token){try{const part=token.split('.')[1].replac
 function onGoogleCredential(response){
  const payload=decodeGoogleCredential(response.credential);
  if(!payload||!payload.sub||!payload.email){$('authMessage').textContent='Google অ্যাকাউন্টের তথ্য পড়া যায়নি। আবার চেষ্টা করুন।';return}
- googleUser={sub:payload.sub,email:payload.email,name:payload.name||payload.email,picture:payload.picture||''};
+ const user={sub:payload.sub,email:payload.email,name:payload.name||payload.email,picture:payload.picture||''};
+ localStorage.setItem('myhisab_session',JSON.stringify(user));
+ enterAccount(user);
+}
+// লগইন করা অ্যাকাউন্টের হিসাব খোলে (রিফ্রেশের পরও ব্যবহার হয়)
+function enterAccount(user){
+ googleUser=user;
  const key=storageKey(),saved=localStorage.getItem(key);
  if(saved){try{db=JSON.parse(saved)}catch(e){db=blank()}}
  else{
+   db=blank();
    // First Google sign-in on this browser: keep the existing local data for this account.
    const legacy=localStorage.getItem('myhisab_db_v11')||localStorage.getItem('myhisab_db');
    if(legacy){try{db=JSON.parse(legacy)}catch(e){db=blank()}}
@@ -49,7 +56,7 @@ function onGoogleCredential(response){
  document.querySelector('main.app').classList.remove('auth-hidden');render();
 }
 window.onGoogleCredential=onGoogleCredential;
-$('signOut').onclick=()=>{googleUser=null;document.querySelector('main.app').classList.add('auth-hidden');$('signedIn').classList.add('auth-hidden');$('googleButton').classList.remove('auth-hidden');$('authMessage').textContent='হিসাব ব্যবহার করতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।';if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()};
+$('signOut').onclick=()=>{localStorage.removeItem('myhisab_session');googleUser=null;document.querySelector('main.app').classList.add('auth-hidden');$('signedIn').classList.add('auth-hidden');$('googleButton').classList.remove('auth-hidden');$('authMessage').textContent='হিসাব ব্যবহার করতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।';if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()};
 function initGoogleLogin(){
   if(!window.google||!google.accounts||!google.accounts.id){
     setTimeout(initGoogleLogin,300);
@@ -68,7 +75,7 @@ function initGoogleLogin(){
     locale:'bn',
     width:260
   });
-  google.accounts.id.prompt();
+  if(!googleUser)google.accounts.id.prompt();
 }
 initGoogleLogin();
  // My হিসাব - Google Drive Backup
@@ -303,6 +310,14 @@ initGoogleLogin();
   $('signOut').addEventListener('click', () => {
     document.body.style.backgroundImage = '';
   });
+
+  // রিফ্রেশের পর আগের লগইন ফিরিয়ে আনা
+  try {
+    const session = JSON.parse(localStorage.getItem('myhisab_session') || 'null');
+    if (session && session.sub) enterAccount(session);
+  } catch (e) {
+    localStorage.removeItem('myhisab_session');
+  }
 
   applyBackground();
 })();
