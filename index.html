@@ -52,4 +52,93 @@ window.onGoogleCredential=onGoogleCredential;
 $('signOut').onclick=()=>{googleUser=null;document.querySelector('main.app').classList.add('auth-hidden');$('signedIn').classList.add('auth-hidden');$('googleButton').classList.remove('auth-hidden');$('authMessage').textContent='হিসাব ব্যবহার করতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।';if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()};
 function initGoogleLogin(){if(!window.google||!google.accounts||!google.accounts.id){setTimeout(initGoogleLogin,300);return}google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onGoogleCredential,auto_select:false});google.accounts.id.renderButton($('googleButton'),{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',locale:'bn',width:260})}
 initGoogleLogin();
+ // My হিসাব - Google Drive Backup
+(function(){
+ const box=document.createElement('div');
+ box.style.cssText='margin-top:15px;padding:12px;border:1px solid #dce5e0;border-radius:12px';
+ box.innerHTML=`
+ <h3>Google Drive Backup</h3>
+ <p id="driveStatus" class="muted">Drive সংযোগ করতে নিচের বাটনে চাপ দিন।</p>
+ <button id="driveConnect">Google Drive সংযোগ</button>
+ <button id="driveBackup" class="outline">এখনই ব্যাকআপ নিন</button>`;
+ document.getElementById('backupView').appendChild(box);
+
+ let driveToken=null;
+
+ function status(t){
+   document.getElementById('driveStatus').textContent=t;
+ }
+
+ document.getElementById('driveConnect').onclick=()=>{
+   if(!window.google?.accounts?.oauth2){
+     status('Google সংযোগ লোড হয়নি। পৃষ্ঠা রিফ্রেশ করুন।');
+     return;
+   }
+   const client=google.accounts.oauth2.initTokenClient({
+     client_id:GOOGLE_CLIENT_ID,
+     scope:'https://www.googleapis.com/auth/drive.file',
+     callback:async r=>{
+       if(r.error){status('সংযোগ হয়নি: '+r.error);return;}
+       driveToken=r.access_token;
+       status('Google Drive সংযুক্ত হয়েছে।');
+     }
+   });
+   client.requestAccessToken();
+ };
+
+ document.getElementById('driveBackup').onclick=async()=>{
+   if(!driveToken){
+     status('আগে Google Drive সংযোগ করুন।');
+     return;
+   }
+   try{
+     status('ব্যাকআপ তৈরি হচ্ছে...');
+     const q=encodeURIComponent(
+       "name='My Hisab Backup.json' and trashed=false"
+     );
+     const res=await fetch(
+       'https://www.googleapis.com/drive/v3/files?q='+q,
+       {headers:{Authorization:'Bearer '+driveToken}}
+     );
+     if(!res.ok)throw new Error('Drive ফাইল খোঁজা যায়নি');
+     const data=await res.json();
+     let id=data.files?.[0]?.id;
+
+     if(!id){
+       const created=await fetch(
+         'https://www.googleapis.com/drive/v3/files',
+         {
+           method:'POST',
+           headers:{
+             Authorization:'Bearer '+driveToken,
+             'Content-Type':'application/json'
+           },
+           body:JSON.stringify({
+             name:'My Hisab Backup.json',
+             mimeType:'application/json'
+           })
+         }
+       );
+       if(!created.ok)throw new Error('ব্যাকআপ ফাইল তৈরি হয়নি');
+       id=(await created.json()).id;
+     }
+
+     const upload=await fetch(
+       'https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',
+       {
+         method:'PATCH',
+         headers:{
+           Authorization:'Bearer '+driveToken,
+           'Content-Type':'application/json'
+         },
+         body:JSON.stringify(db)
+       }
+     );
+     if(!upload.ok)throw new Error('ব্যাকআপ আপলোড হয়নি');
+     status('সফল! Google Drive-এ ব্যাকআপ রাখা হয়েছে।');
+   }catch(e){
+     status('সমস্যা হয়েছে: '+e.message+'। আবার Drive সংযোগ করুন।');
+   }
+ };
+})();
 </script></body></html>
