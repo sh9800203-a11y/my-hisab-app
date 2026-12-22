@@ -50,7 +50,26 @@ function onGoogleCredential(response){
 }
 window.onGoogleCredential=onGoogleCredential;
 $('signOut').onclick=()=>{googleUser=null;document.querySelector('main.app').classList.add('auth-hidden');$('signedIn').classList.add('auth-hidden');$('googleButton').classList.remove('auth-hidden');$('authMessage').textContent='হিসাব ব্যবহার করতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।';if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()};
-function initGoogleLogin(){if(!window.google||!google.accounts||!google.accounts.id){setTimeout(initGoogleLogin,300);return}google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:onGoogleCredential,auto_select:true});google.accounts.id.renderButton($('googleButton'),{theme:'outline',size:'large',shape:'rectangular',text:'signin_with',locale:'bn',width:260 google.accounts.id.prompt();})}
+function initGoogleLogin(){
+  if(!window.google||!google.accounts||!google.accounts.id){
+    setTimeout(initGoogleLogin,300);
+    return;
+  }
+  google.accounts.id.initialize({
+    client_id:GOOGLE_CLIENT_ID,
+    callback:onGoogleCredential,
+    auto_select:true
+  });
+  google.accounts.id.renderButton($('googleButton'),{
+    theme:'outline',
+    size:'large',
+    shape:'rectangular',
+    text:'signin_with',
+    locale:'bn',
+    width:260
+  });
+  google.accounts.id.prompt();
+}
 initGoogleLogin();
  // My হিসাব - Google Drive Backup
 (function(){
