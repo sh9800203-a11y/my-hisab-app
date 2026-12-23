@@ -157,7 +157,6 @@ function initGoogleLogin(){
   if(!googleUser&&!localStorage.getItem('myhisab_session'))google.accounts.id.prompt();
 }
 initGoogleLogin();
-// ভয়েস ইনপুট
 function addVoice(input){
   if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window))return;
   let wrap=input.closest('.input-wrap');
@@ -165,7 +164,8 @@ function addVoice(input){
   input.classList.add('field');
   const mic=document.createElement('button');
   mic.type='button';mic.className='outline mic-btn';mic.title='ভয়েসে বলুন';mic.setAttribute('aria-label','ভয়েসে বলুন');
-  mic.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M8 21h8"/></svg>';
+  const micSvg='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M8 21h8"/></svg>';
+  mic.innerHTML=micSvg;
   wrap.appendChild(mic);
   let rec=null;
   mic.onclick=()=>{
@@ -182,14 +182,13 @@ function addVoice(input){
       }else{input.value=(input.value?input.value+' ':'')+text}
       input.dispatchEvent(new Event('change'));
     };
-    const reset=()=>{mic.classList.remove('recording');mic.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M8 21h8"/></svg>';rec=null};
+    const reset=()=>{mic.classList.remove('recording');mic.innerHTML=micSvg;rec=null};
     rec.onerror=reset;rec.onend=reset;
     try{rec.start()}catch(e){reset()}
   };
 }
 addVoice($('amountInput'));
 addVoice($('note'));
-// Drive Sync
 (function(){
  const box=document.createElement('div');box.style.cssText='margin:12px 0;padding:12px;border:1px solid #dce5e0;border-radius:12px;background:#fff';
  box.innerHTML='<h3>Google Drive Sync</h3><p id="driveStatus" class="muted">সিঙ্ক চালু করতে নিচের বাটনে চাপ দিন।</p><button id="driveConnect">Drive সিঙ্ক চালু করুন</button>';
@@ -243,7 +242,6 @@ addVoice($('note'));
  setTimeout(()=>{if(googleUser&&!token){status('স্ক্রিনে যেকোনো জায়গায় চাপ দিলে সিঙ্ক চালু হবে।');arm()}},50);
  $('signOut').addEventListener('click',()=>{disarm();sessionStorage.removeItem('myhisab_drive');token=null;owner=null;clearTimeout(timer);status('সিঙ্ক চালু করতে নিচের বাটনে চাপ দিন।')});
 })();
-// ব্যাকগ্রাউন্ড ছবি
 (function(){
   const box=document.createElement('div');box.style.cssText='margin-top:16px;padding:13px;border:1px solid #dce5e0;border-radius:12px';
   box.innerHTML='<h3>🎨 অ্যাপের ব্যাকগ্রাউন্ড ছবি</h3><p class="muted">নিজের পছন্দের ছবি নির্বাচন করুন। শুধু আপনার হিসাবেই দেখা যাবে।</p><input id="hisabBgFile" type="file" accept="image/*" class="field"><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="hisabBgSave">ছবি সেট করুন</button><button id="hisabBgRemove" class="outline">ছবি সরান</button></div><p id="hisabBgStatus" class="muted"></p>';
@@ -430,7 +428,6 @@ function zakatShow(){
   const note=document.createElement('p');note.className='muted';note.textContent='সম্পদ নিসাবের উপরে থেকে চান্দ্র এক বছর পূর্ণ হলে যাকাত দিতে হয়। এটা প্রাথমিক হিসাব, একজন আলেমের সাথে মিলিয়ে নিন।';box.append(note);
 }
 function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency());if(!p||Date.now()-p.time>3600000)zakatFetch()}
-// অ্যাপ লেআউট
 (function(){
   const ico=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
   const I={zakat:'M20 14a8 8 0 11-10-10 7 7 0 0010 10z',report:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',minus:'M5 12h14',plus:'M12 5v14M5 12h14',wallet:'M4 7h15a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h12M16 13h2',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',swap:'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',debt:'M8 11a3 3 0 100-6 3 3 0 000 6M2 20c0-4 3-6 6-6s6 2 6 6M17 8v6M14 11h6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 15a3 3 0 100-6 3 3 0 000 6',ai:'M12 2l2.4 7.4H22l-6 4.6 2.3 7.4L12 17l-6.3 4.4L8 14 2 9.4h7.6z'};
@@ -562,7 +559,6 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
   new MutationObserver(place).observe(main,{attributes:true,attributeFilter:['class']});
   render();go('home');place();
 })();
-// তারিখের কাস্টম ভিউ
 ['date','filterFrom','filterTo','debtDue'].forEach(id=>{
   const input=$(id);if(!input)return;
   const wrap=document.createElement('div');wrap.className='date-wrap';
@@ -575,43 +571,84 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
   input.addEventListener('click',()=>{try{input.showPicker()}catch(e){input.focus()}});
   show();
 });
-// ===== AI সহকারী (Gemini) =====
+// ===== AI সহকারী (Gemini) — মডেল অটো-ফলব্যাক সহ =====
 (function(){
   const KEY_NAME='myhisab_gemini_key';
-  const MODEL='gemini-2.5-flash';
-  const getKey=()=>(localStorage.getItem(KEY_NAME)||'').trim();
+  const MODELS=['gemini-2.0-flash','gemini-1.5-flash','gemini-1.5-flash-latest','gemini-2.5-flash','gemini-1.5-pro','gemini-2.0-flash-lite'];
+  const getKey=()=>(localStorage.getItem(KEY_NAME)||'').trim().replace(/^["']|["']$/g,'');
+
+  async function tryModel(model,key,body){
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key);
+    let res;
+    try{
+      res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    }catch(e){
+      throw new Error('নেটওয়ার্ক সমস্যা। ইন্টারনেট চেক করুন।');
+    }
+    return res;
+  }
 
   async function gemini(prompt,opts={}){
     const {json=false,maxTokens=512,temperature=0.2,system=''}=opts;
     const key=getKey();
     if(!key)throw new Error('আগে "আরও" পাতায় Gemini API key সেট করুন।');
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key);
     const full=(system?system+'\n\n':'')+prompt;
-    const body={contents:[{role:'user',parts:[{text:full}]}],generationConfig:{temperature,maxOutputTokens:maxTokens,...(json?{responseMimeType:'application/json'}:{})}};
-    let res;
-    try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
-    catch(e){throw new Error('নেটওয়ার্ক সমস্যা। ইন্টারনেট চেক করুন।')}
-    if(!res.ok){
+    const makeBody=(useJson)=>({
+      contents:[{role:'user',parts:[{text:full}]}],
+      generationConfig:{
+        temperature,
+        maxOutputTokens:maxTokens,
+        ...(useJson?{responseMimeType:'application/json'}:{})
+      }
+    });
+
+    let lastErr='',jsonMode=json;
+    for(const model of MODELS){
+      let res=await tryModel(model,key,makeBody(jsonMode));
+      // কিছু মডেলে responseMimeType সাপোর্ট না করলে একবার ছাড়া চেষ্টা
+      if(res.status===400 && jsonMode){
+        let errText='';try{errText=(await res.clone().json()).error?.message||''}catch(e){}
+        if(/responseMimeType|response_mime_type|schema/i.test(errText)){
+          jsonMode=false;
+          res=await tryModel(model,key,makeBody(false));
+        }
+      }
+      if(res.ok){
+        const data=await res.json();
+        const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+        const text=parts.map(p=>p.text||'').join('').trim();
+        if(!text){
+          const reason=data.promptFeedback&&data.promptFeedback.blockReason;
+          throw new Error(reason?('AI উত্তর দেয়নি ('+reason+')'):'AI উত্তর খালি এসেছে।');
+        }
+        if(!json)return text;
+        let t=text.replace(/^```(?:json)?\s*/i,'').replace(/```$/i,'').trim();
+        try{return JSON.parse(t)}
+        catch(e){
+          const m=t.match(/\{[\s\S]*\}/);
+          if(m){try{return JSON.parse(m[0])}catch(e2){}}
+          throw new Error('AI উত্তর বোঝা যায়নি।');
+        }
+      }
+      if(res.status===404){
+        lastErr='model-not-found';
+        continue; // পরের মডেল চেষ্টা
+      }
       let msg='API ত্রুটি ('+res.status+')';
       try{const j=await res.json();if(j&&j.error&&j.error.message)msg=j.error.message}catch(e){}
-      if(res.status===400&&/API key/i.test(msg))msg='API key সঠিক নয়।';
-      else if(res.status===429)msg='ব্যবহারের সীমা (quota) শেষ। একটু পরে চেষ্টা করুন।';
-      else if(res.status===403)msg='API key-এর অনুমতি নেই বা ভুল।';
-      else if(res.status===404)msg='মডেল পাওয়া যায়নি। API key সঠিক কিনা দেখুন।';
+      if(res.status===400){
+        if(/API key not valid|API_KEY_INVALID|invalid.*key/i.test(msg))throw new Error('API key সঠিক নয়। https://aistudio.google.com/apikey থেকে নতুন key নিন।');
+        throw new Error('অনুরোধে সমস্যা: '+msg);
+      }
+      if(res.status===401||res.status===403)throw new Error('API key-এর অনুমতি নেই বা ভুল। নতুন key নিন।');
+      if(res.status===429)throw new Error('ব্যবহারের সীমা (quota) শেষ। একটু পরে চেষ্টা করুন।');
       throw new Error(msg);
     }
-    const data=await res.json();
-    const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
-    const text=parts.map(p=>p.text||'').join('').trim();
-    if(!text){const reason=data.promptFeedback&&data.promptFeedback.blockReason;throw new Error(reason?('AI উত্তর দেয়নি ('+reason+')'):'AI উত্তর খালি এসেছে।')}
-    if(!json)return text;
-    let t=text.replace(/^```(?:json)?\s*/i,'').replace(/```$/i,'').trim();
-    try{return JSON.parse(t)}
-    catch(e){const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e2){}}throw new Error('AI উত্তর বোঝা যায়নি।')}
+    if(lastErr==='model-not-found')throw new Error('কোনো Gemini মডেল পাওয়া যায়নি। API key https://aistudio.google.com/apikey থেকে নতুন করে নিন।');
+    throw new Error('AI কাজ করছে না।');
   }
   window.AI={gemini,getKey};
 
-  // AI সেটিংস ও সহকারী (More page)
   const aiSec=document.createElement('section');
   aiSec.className='panel';aiSec.id='aiPanel';aiSec.dataset.page='more';
   aiSec.innerHTML='<h3>✨ AI সহকারী (Gemini)</h3><p class="muted" style="margin:4px 0">নিজের Gemini API key দিন। ফ্রি key পাবেন: <b>aistudio.google.com/apikey</b> → Create API key। key শুধু আপনার ব্রাউজারে থাকবে। প্রশ্ন/লেখা Google-এর API-তে যাবে।</p><label class="label" for="aiKey">Gemini API key</label><div class="input-wrap"><input id="aiKey" type="password" class="field" placeholder="AIza..." autocomplete="off"><button id="aiKeySave" class="outline" type="button">সেভ</button></div><p id="aiKeyMsg" class="muted" style="margin:2px 0 0"></p><hr style="border:0;border-top:1px solid #e5ece7;margin:12px 0"><label class="label" for="aiQ">হিসাব সম্পর্কে প্রশ্ন করুন</label><div class="input-wrap"><input id="aiQ" class="field" placeholder="যেমন: এই মাসে বাজারে কত খরচ হয়েছে?"><button id="aiAsk" class="outline" type="button">জিজ্ঞাসা</button></div><div id="aiAnswer" class="muted" style="white-space:pre-wrap;margin-top:6px"></div>';
@@ -620,11 +657,12 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
   $('aiKey').value=getKey();
 
   $('aiKeySave').onclick=()=>{
-    const k=$('aiKey').value.trim();
+    const k=$('aiKey').value.trim().replace(/^["']|["']$/g,'');
     if(!k){localStorage.removeItem(KEY_NAME);$('aiKeyMsg').textContent='✓ key মুছে ফেলা হয়েছে।';return}
     localStorage.setItem(KEY_NAME,k);
-    $('aiKeyMsg').textContent=k.startsWith('AIza')?'✓ সেভ হয়েছে।':'⚠️ সেভ হয়েছে, তবে Gemini key সাধারণত "AIza" দিয়ে শুরু হয়।';
-    setTimeout(()=>{if($('aiKeyMsg').textContent.startsWith('✓'))$('aiKeyMsg').textContent=''},2500);
+    if(k.startsWith('AIza')&&k.length>30)$('aiKeyMsg').textContent='✓ সেভ হয়েছে। এখন প্রশ্ন বা AI ফিচার ব্যবহার করুন।';
+    else $('aiKeyMsg').textContent='⚠️ সেভ হয়েছে, তবে Gemini API key সাধারণত "AIza..." দিয়ে শুরু হয় ও ৩৯ অক্ষরের হয়। ai.studio/apikey থেকে ঠিক key নিন।';
+    setTimeout(()=>{if($('aiKeyMsg').textContent.startsWith('✓'))$('aiKeyMsg').textContent=''},3000);
   };
 
   function buildContext(){
@@ -652,7 +690,6 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
     finally{$('aiAsk').disabled=false}
   };
 
-  // স্মার্ট এন্ট্রি (add form)
   const addSection=$('addView');
   if(addSection){
     const aiRow=document.createElement('div');aiRow.style.cssText='margin-top:6px';
@@ -684,7 +721,6 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
     };
   }
 
-  // রিপোর্টে AI পরামর্শ
   if(typeof reportSection!=='undefined'&&reportSection){
     const btn=document.createElement('button');btn.type='button';btn.id='rAiInsight';btn.className='outline';btn.style.cssText='width:100%;margin-top:10px';btn.textContent='✨ AI পরামর্শ নিন';
     reportSection.appendChild(btn);
