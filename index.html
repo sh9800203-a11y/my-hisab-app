@@ -574,14 +574,14 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
 // ===== AI সহকারী (Gemini) — মডেল অটো-ফলব্যাক সহ =====
 (function(){
   const KEY_NAME='myhisab_gemini_key';
-  const MODELS=['gemini-2.0-flash','gemini-1.5-flash','gemini-1.5-flash-latest','gemini-2.5-flash','gemini-1.5-pro','gemini-2.0-flash-lite'];
+  const MODELS=['gemini-3.8-flash','gemini-3.5-flash-lite'];
   const getKey=()=>(localStorage.getItem(KEY_NAME)||'').trim().replace(/^["']|["']$/g,'');
 
   async function tryModel(model,key,body){
-    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key);
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
     let res;
     try{
-      res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
     }catch(e){
       throw new Error('নেটওয়ার্ক সমস্যা। ইন্টারনেট চেক করুন।');
     }
@@ -640,7 +640,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
         if(/API key not valid|API_KEY_INVALID|invalid.*key/i.test(msg))throw new Error('API key সঠিক নয়। https://aistudio.google.com/apikey থেকে নতুন key নিন।');
         throw new Error('অনুরোধে সমস্যা: '+msg);
       }
-      if(res.status===401||res.status===403)throw new Error('API key-এর অনুমতি নেই বা ভুল। নতুন key নিন।');
+      if(res.status===401||res.status===403)throw new Error('Google API key গ্রহণ করেনি ('+res.status+')। key সম্পূর্ণ কপি হয়েছে কি না, Google AI Studio-তে Gemini API access/restriction ঠিক আছে কি না পরীক্ষা করুন।');
       if(res.status===429)throw new Error('ব্যবহারের সীমা (quota) শেষ। একটু পরে চেষ্টা করুন।');
       throw new Error(msg);
     }
@@ -651,7 +651,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
 
   const aiSec=document.createElement('section');
   aiSec.className='panel';aiSec.id='aiPanel';aiSec.dataset.page='more';
-  aiSec.innerHTML='<h3>✨ AI সহকারী (Gemini)</h3><p class="muted" style="margin:4px 0">নিজের Gemini API key দিন। ফ্রি key পাবেন: <b>aistudio.google.com/apikey</b> → Create API key। key শুধু আপনার ব্রাউজারে থাকবে। প্রশ্ন/লেখা Google-এর API-তে যাবে।</p><label class="label" for="aiKey">Gemini API key</label><div class="input-wrap"><input id="aiKey" type="password" class="field" placeholder="AIza..." autocomplete="off"><button id="aiKeySave" class="outline" type="button">সেভ</button></div><p id="aiKeyMsg" class="muted" style="margin:2px 0 0"></p><hr style="border:0;border-top:1px solid #e5ece7;margin:12px 0"><label class="label" for="aiQ">হিসাব সম্পর্কে প্রশ্ন করুন</label><div class="input-wrap"><input id="aiQ" class="field" placeholder="যেমন: এই মাসে বাজারে কত খরচ হয়েছে?"><button id="aiAsk" class="outline" type="button">জিজ্ঞাসা</button></div><div id="aiAnswer" class="muted" style="white-space:pre-wrap;margin-top:6px"></div>';
+  aiSec.innerHTML='<h3>✨ AI সহকারী (Gemini)</h3><p class="muted" style="margin:4px 0">নিজের Gemini API key দিন। ফ্রি key পাবেন: <b>aistudio.google.com/apikey</b> → Create API key। key শুধু আপনার ব্রাউজারে থাকবে। প্রশ্ন/লেখা Google-এর API-তে যাবে।</p><label class="label" for="aiKey">Gemini API key</label><div class="input-wrap"><input id="aiKey" type="password" class="field" placeholder="Gemini API key (AQ. / AIza...) autocomplete="off"><button id="aiKeySave" class="outline" type="button">সেভ</button></div><p id="aiKeyMsg" class="muted" style="margin:2px 0 0"></p><hr style="border:0;border-top:1px solid #e5ece7;margin:12px 0"><label class="label" for="aiQ">হিসাব সম্পর্কে প্রশ্ন করুন</label><div class="input-wrap"><input id="aiQ" class="field" placeholder="যেমন: এই মাসে বাজারে কত খরচ হয়েছে?"><button id="aiAsk" class="outline" type="button">জিজ্ঞাসা</button></div><div id="aiAnswer" class="muted" style="white-space:pre-wrap;margin-top:6px"></div>';
   const footEl=document.querySelector('.foot');
   if(footEl)footEl.before(aiSec);
   $('aiKey').value=getKey();
@@ -660,8 +660,8 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
     const k=$('aiKey').value.trim().replace(/^["']|["']$/g,'');
     if(!k){localStorage.removeItem(KEY_NAME);$('aiKeyMsg').textContent='✓ key মুছে ফেলা হয়েছে।';return}
     localStorage.setItem(KEY_NAME,k);
-    if(k.startsWith('AIza')&&k.length>30)$('aiKeyMsg').textContent='✓ সেভ হয়েছে। এখন প্রশ্ন বা AI ফিচার ব্যবহার করুন।';
-    else $('aiKeyMsg').textContent='⚠️ সেভ হয়েছে, তবে Gemini API key সাধারণত "AIza..." দিয়ে শুরু হয় ও ৩৯ অক্ষরের হয়। ai.studio/apikey থেকে ঠিক key নিন।';
+    if(k.length>=20)$('aiKeyMsg').textContent='✓ API key সেভ হয়েছে। এখন প্রশ্ন করে পরীক্ষা করুন।';
+    else $('aiKeyMsg').textContent='⚠️ key-টি খুব ছোট মনে হচ্ছে। Google AI Studio থেকে সম্পূর্ণ API key কপি করুন।';
     setTimeout(()=>{if($('aiKeyMsg').textContent.startsWith('✓'))$('aiKeyMsg').textContent=''},3000);
   };
 
