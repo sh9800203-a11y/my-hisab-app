@@ -19,7 +19,7 @@
 <section class="panel summary"><div class="muted" id="monthBalanceLabel">এই মাসে হাতে আছে</div><div class="big" id="balance">৳ ০</div><div class="summaryline"><span><span id="incomeLabel">আয়</span> <b class="green" id="income">৳ ০</b></span><span><span id="expenseLabel">খরচ</span> <b class="red" id="expense">৳ ০</b></span></div></section>
 <section class="panel"><h3 id="budgetTitle">মাসিক বাজেট</h3><div id="budgetStatus" class="muted">এখনো বাজেট ঠিক করা হয়নি।</div><div class="grid2" style="margin-top:8px"><input id="budgetInput" class="field" type="number" min="0" step="0.01" placeholder="খরচের সীমা"><button id="setBudget" class="outline">সেট</button></div><div id="budgetProgress" class="bar hidden"><span></span></div></section>
 <nav class="tabs"><button class="active" data-tab="add" id="tabAdd">＋ নতুন লেনদেন</button><button class="outline" data-tab="history" id="tabHistory">লেনদেনের তালিকা</button><button class="outline" data-tab="backup" id="tabBackup">ব্যাকআপ</button></nav>
-<section id="addView" class="panel"><h3 id="formTitle">নতুন লেনদেন</h3><input type="hidden" id="editId"><input type="hidden" id="currency" value="BDT"><div class="type-switch"><button type="button" class="active" id="expenseType">খরচ</button><button type="button" id="incomeType">আয়</button></div><input id="type" type="hidden" value="expense"><label class="label" id="amountLabel" for="amountInput">টাকার পরিমাণ</label><div class="input-wrap"><input id="amountInput" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="৫০০"></div><label class="label" id="categoryLabel" for="category">খাত</label><div class="cat-row"><select id="category" class="field"><option value="বাজার">বাজার</option><option value="খাবার">খাবার</option><option value="যাতায়াত">যাতায়াত</option><option value="বেতন">বেতন</option><option value="বিল">বিল</option><option value="অন্যান্য">অন্যান্য</option></select><button type="button" class="outline icon-btn" id="addCategory" title="নতুন খাত">＋</button><button type="button" class="outline icon-btn" id="delCategory" title="খাত মুছুন">×</button></div><div class="form-grid"><div><label class="label" id="dateLabel" for="date">তারিখ</label><input id="date" class="field" type="date"></div><div><label class="label" for="account">টাকা কোথায়</label><select id="account" class="field"><option value="cash">হাতে নগদ</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ (Nagad)</option><option value="bank">ব্যাংক</option></select></div></div><label class="label" id="noteLabel" for="note">বিবরণ</label><div class="input-wrap"><input id="note" class="field" placeholder="ঐচ্ছিক"></div><div class="row"><button id="save" style="flex:1">যোগ করুন</button><button id="cancelEdit" class="outline hidden">বাতিল</button></div></section>
+<section id="addView" class="panel"><h3 id="formTitle">নতুন লেনদেন</h3><input type="hidden" id="editId"><input type="hidden" id="currency" value="BDT"><div class="type-switch"><button type="button" class="active" id="expenseType">খরচ</button><button type="button" id="incomeType">আয়</button></div><input id="type" type="hidden" value="expense"><label class="label" id="amountLabel" for="amountInput">টাকার পরিমাণ</label><div class="input-wrap"><input id="amountInput" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="৫০০"></div><label class="label" id="categoryLabel" for="category">খাত</label><div class="cat-row"><select id="category" class="field"><option value="বাজার">বাজার</option><option value="খাবার">খাবার</option><option value="যাতায়াত">যাতায়াত</option><option value="বেতন">বেতন</option><option value="বিল">বিল</option><option value="অন্যান্য">অন্যান্য</option></select><button type="button" class="outline icon-btn" id="addCategory" title="নতুন খাত">＋</button><button type="button" class="outline icon-btn" id="delCategory" title="খাত মুছুন">×</button></div><div class="form-grid"><div><label class="label" id="dateLabel" for="date">তারিখ</label><input id="date" class="field" type="date"></div><div><label class="label" for="account">টাকা কোথায়</label><select id="account" class="field"><option value="cash">হাতে নগদ</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ (Nagad)</option><option value="bank">ব্যাংক</option></select></div></div><label class="label" id="noteLabel" for="note">বিবরণ</label><div class="input-wrap"><input id="note" class="field" placeholder="যেমন: বিকাশে ৫০০ টাকা বাজার"></div><div class="row"><button id="save" style="flex:1">যোগ করুন</button><button id="cancelEdit" class="outline hidden">বাতিল</button></div></section>
 <section class="panel"><h3 id="categorySpendTitle">কোথায় কত খরচ</h3><div id="categorySpend" class="muted">এখনো কোনো খরচ লেখা হয়নি।</div></section>
 <section id="historyView" class="panel hidden"><h3 id="historyTitle">লেনদেন</h3><div class="grid2"><input id="filterFrom" type="date" class="field"><input id="filterTo" type="date" class="field"></div><input id="search" class="field" placeholder="খাত বা বিবরণ খুঁজুন"><div id="transactions"></div></section>
 <section class="panel"><h3 id="debtTitle">ধার-দেনা</h3><div class="row" style="margin:8px 0"><span><span id="receivableLabel">পাবো</span> <b class="green" id="receivable">৳ ০</b></span><span><span id="payableLabel">দিতে হবে</span> <b class="red" id="payable">৳ ০</b></span></div><div class="grid2"><select id="debtType" class="field"><option value="receive">আমি পাবো</option><option value="pay">আমাকে দিতে হবে</option></select><input id="debtName" class="field" placeholder="নাম"></div><div class="grid2"><input id="debtAmount" class="field" type="number" min="0.01" step="0.01" placeholder="টাকা"><button id="addDebt" class="outline">যোগ করুন</button></div><div id="debts"></div></section>
@@ -29,7 +29,7 @@
 const GOOGLE_CLIENT_ID='977045098162-fcfvs2qb6blhmo81vk3v81pchvradd0v.apps.googleusercontent.com';let googleUser=null;const $=id=>document.getElementById(id),today=new Date();const ACCOUNTS={cash:'হাতে নগদ',bkash:'বিকাশ',nagad:'নগদ (Nagad)',bank:'ব্যাংক'};const dmy=v=>v?v.split('-').reverse().join('/'):'';const localDate=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const monthKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');let shownMonth=monthKey(today),lang='bn';const blank=()=>({profiles:[{id:'default',name:'আমার হিসাব',transactions:[]}],active:'default',budgets:{},debts:[]});let db;try{db=JSON.parse(localStorage.getItem('myhisab_db_v11')||localStorage.getItem('myhisab_db')||'null')}catch{db=null}if(!db||!Array.isArray(db.profiles)||!db.profiles.length)db=blank();db.profiles.forEach(p=>{if(!Array.isArray(p.transactions))p.transactions=[];if(!Array.isArray(p.categories))p.categories=['বাজার','খাবার','যাতায়াত','বেতন','বিল','অন্যান্য'];p.transactions.forEach(x=>{if(x.category&&!p.categories.includes(x.category))p.categories.push(x.category)})});if(!db.profiles.some(p=>p.id===db.active))db.active=db.profiles[0].id;if(!db.budgets)db.budgets={};if(!Array.isArray(db.debts))db.debts=[];
 function migrateDb(){if(Array.isArray(db.deleted)&&db.deleted.length>500)db.deleted=db.deleted.slice(-500);(db.debts||[]).forEach(d=>{if(!d.p)d.p=db.profiles[0].id})}
 migrateDb();
-const T={bn:{subtitle:'ব্যক্তিগত আয়-ব্যয় ব্যবস্থাপক',profile:'খাতা',monthBalance:'এই মাসে হাতে আছে',income:'আয়',expense:'খরচ',budget:'মাসিক বাজেট',noBudget:'এখনো বাজেট ঠিক করা হয়নি।',budgetLimit:'খরচের সীমা',set:'সেট',add:'＋ নতুন লেনদেন',history:'লেনদেনের তালিকা',backup:'ব্যাকআপ',form:'নতুন লেনদেন',amount:'টাকার পরিমাণ',category:'খাত',date:'তারিখ',note:'বিবরণ',save:'যোগ করুন',update:'পরিবর্তন সংরক্ষণ',saved:'হিসাব সংরক্ষিত হয়েছে',updated:'হিসাব পরিবর্তন হয়েছে',categorySpend:'কোথায় কত খরচ',noSpend:'এখনো কোনো খরচ লেখা হয়নি।',debt:'ধার-দেনা',receive:'পাবো',pay:'দিতে হবে',iReceive:'আমি পাবো',iPay:'আমাকে দিতে হবে',name:'নাম',debtAdd:'যোগ করুন',edit:'বদলান',del:'মুছুন',cancel:'বাতিল',empty:'কোনো লেনদেন নেই।',search:'খাত বা বিবরণ খুঁজুন',backupTitle:'ব্যাকআপ ও পুনরুদ্ধার',backupText:'JSON ব্যাকআপ ডাউনলোড করে নিজের Google Drive-এ আপলোড করুন।',export:'JSON ব্যাকআপ',csv:'Excel/CSV',restore:'ব্যাকআপ ফাইল থেকে পুনরুদ্ধার',restoreBtn:'পুনরুদ্ধার করুন',privacy:'আপনার হিসাব এই ফোনে থাকে। Drive সিঙ্ক চালু করলে আপনার Google Drive-এও থাকবে।',bad:'সঠিক পরিমাণ লিখুন',askProfile:'নতুন প্রোফাইলের নাম লিখুন',askCategory:'নতুন খাতের নাম লিখুন',confirm:'বর্তমান তথ্য প্রতিস্থাপন করে ব্যাকআপ ফিরিয়ে আনবেন?',deleteAsk:'এই লেনদেনটি মুছবেন?',deleteDebt:'এই ধার-দেনার তথ্য মুছবেন?',restored:'ব্যাকআপ পুনরুদ্ধার হয়েছে',overspent:'বাজেটের সীমা ছাড়িয়েছে',underBudget:'বাজেটের মধ্যে আছেন',noDebts:'এখনো কোনো ধার-দেনা নেই।'},en:{subtitle:'Personal income & expense manager',profile:'Profile',monthBalance:'Available this month',income:'Income',expense:'Expense',budget:'Monthly budget',noBudget:'No budget set yet.',budgetLimit:'Spending limit',set:'Set',add:'＋ New transaction',history:'Transaction list',backup:'Backup',form:'New transaction',amount:'Amount',category:'Category',date:'Date',note:'Note',save:'Add transaction',update:'Save changes',saved:'Transaction saved',updated:'Transaction updated',categorySpend:'Spending by category',noSpend:'No expenses recorded yet.',debt:'Debts',receive:'To receive',pay:'To pay',iReceive:'I will receive',iPay:'I owe',name:'Name',debtAdd:'Add',edit:'Edit',del:'Delete',cancel:'Cancel',empty:'No transactions.',search:'Search category or note',backupTitle:'Backup & restore',backupText:'Download the JSON backup and upload it to your own Google Drive.',export:'JSON backup',csv:'Excel/CSV',restore:'Restore from backup file',restoreBtn:'Restore',privacy:'Important: Data is stored in this device browser. Turn on Drive sync to also keep it in your Google Drive.',bad:'Enter a valid amount',askProfile:'Enter a new profile name',askCategory:'Enter a new category name',confirm:'Replace current data with this backup?',deleteAsk:'Delete this transaction?',deleteDebt:'Delete this debt record?',restored:'Backup restored',overspent:'Budget limit exceeded',underBudget:'Within budget',noDebts:'No debts recorded yet.'}};const tr=k=>T[lang][k];const active=()=>db.profiles.find(p=>p.id===db.active)||db.profiles[0];const money=(n,c='BDT')=>(c==='USD'?'$ ':'৳ ')+Number(n||0).toLocaleString(lang==='bn'?'bn-BD':'en-US',{maximumFractionDigits:2});function storageKey(){return googleUser?'myhisab_user_'+googleUser.sub:null}function persist(){if(Array.isArray(db.deleted)&&db.deleted.length>500)db.deleted=db.deleted.slice(-500);const key=storageKey();if(key)localStorage.setItem(key,JSON.stringify(db));else localStorage.setItem('myhisab_db_v11',JSON.stringify(db));render();if(window.driveChanged)window.driveChanged()};function monthDate(){return new Date(Number(shownMonth.slice(0,4)),Number(shownMonth.slice(5,7))-1,1)}function monthText(){return monthDate().toLocaleDateString(lang==='bn'?'bn-BD':'en-US',{month:'long',year:'numeric'})}
+const T={bn:{subtitle:'ব্যক্তিগত আয়-ব্যয় ব্যবস্থাপক',profile:'খাতা',monthBalance:'এই মাসে হাতে আছে',income:'আয়',expense:'খরচ',budget:'মাসিক বাজেট',noBudget:'এখনো বাজেট ঠিক করা হয়নি।',budgetLimit:'খরচের সীমা',set:'সেট',add:'＋ নতুন লেনদেন',history:'লেনদেনের তালিকা',backup:'ব্যাকআপ',form:'নতুন লেনদেন',amount:'টাকার পরিমাণ',category:'খাত',date:'তারিখ',currency:'মুদ্রা',note:'বিবরণ',save:'যোগ করুন',update:'পরিবর্তন সংরক্ষণ',saved:'হিসাব সংরক্ষিত হয়েছে',updated:'হিসাব পরিবর্তন হয়েছে',categorySpend:'কোথায় কত খরচ',noSpend:'এখনো কোনো খরচ লেখা হয়নি।',debt:'ধার-দেনা',receive:'পাবো',pay:'দিতে হবে',iReceive:'আমি পাবো',iPay:'আমাকে দিতে হবে',name:'নাম',debtAdd:'যোগ করুন',edit:'বদলান',del:'মুছুন',cancel:'বাতিল',empty:'কোনো লেনদেন নেই।',search:'খাত বা বিবরণ খুঁজুন',backupTitle:'ব্যাকআপ ও পুনরুদ্ধার',backupText:'JSON ব্যাকআপ ডাউনলোড করে নিজের Google Drive-এ আপলোড করুন।',export:'JSON ব্যাকআপ',csv:'Excel/CSV',restore:'ব্যাকআপ ফাইল থেকে পুনরুদ্ধার',restoreBtn:'পুনরুদ্ধার করুন',privacy:'আপনার হিসাব এই ফোনে থাকে। Drive সিঙ্ক চালু করলে আপনার Google Drive-এও থাকবে।',bad:'সঠিক পরিমাণ লিখুন',askProfile:'নতুন প্রোফাইলের নাম লিখুন',askCategory:'নতুন খাতের নাম লিখুন',confirm:'বর্তমান তথ্য প্রতিস্থাপন করে ব্যাকআপ ফিরিয়ে আনবেন?',deleteAsk:'এই লেনদেনটি মুছবেন?',deleteDebt:'এই ধার-দেনার তথ্য মুছবেন?',restored:'ব্যাকআপ পুনরুদ্ধার হয়েছে',overspent:'বাজেটের সীমা ছাড়িয়েছে',underBudget:'বাজেটের মধ্যে আছেন',noDebts:'এখনো কোনো ধার-দেনা নেই।'},en:{subtitle:'Personal income & expense manager',profile:'Profile',monthBalance:'Available this month',income:'Income',expense:'Expense',budget:'Monthly budget',noBudget:'No budget set yet.',budgetLimit:'Spending limit',set:'Set',add:'＋ New transaction',history:'Transaction list',backup:'Backup',form:'New transaction',amount:'Amount',category:'Category',date:'Date',currency:'Currency',note:'Note',save:'Add transaction',update:'Save changes',saved:'Transaction saved',updated:'Transaction updated',categorySpend:'Spending by category',noSpend:'No expenses recorded yet.',debt:'Debts',receive:'To receive',pay:'To pay',iReceive:'I will receive',iPay:'I owe',name:'Name',debtAdd:'Add',edit:'Edit',del:'Delete',cancel:'Cancel',empty:'No transactions.',search:'Search category or note',backupTitle:'Backup & restore',backupText:'Download the JSON backup and upload it to your own Google Drive.',export:'JSON backup',csv:'Excel/CSV',restore:'Restore from backup file',restoreBtn:'Restore',privacy:'Important: Data is stored in this device browser. Turn on Drive sync to also keep it in your Google Drive.',bad:'Enter a valid amount',askProfile:'Enter a new profile name',askCategory:'Enter a new category name',confirm:'Replace current data with this backup?',deleteAsk:'Delete this transaction?',deleteDebt:'Delete this debt record?',restored:'Backup restored',overspent:'Budget limit exceeded',underBudget:'Within budget',noDebts:'No debts recorded yet.'}};const tr=k=>T[lang][k];const active=()=>db.profiles.find(p=>p.id===db.active)||db.profiles[0];const money=(n,c='BDT')=>(c==='USD'?'$ ':'৳ ')+Number(n||0).toLocaleString(lang==='bn'?'bn-BD':'en-US',{maximumFractionDigits:2});function storageKey(){return googleUser?'myhisab_user_'+googleUser.sub:null}function persist(){if(Array.isArray(db.deleted)&&db.deleted.length>500)db.deleted=db.deleted.slice(-500);const key=storageKey();if(key)localStorage.setItem(key,JSON.stringify(db));else localStorage.setItem('myhisab_db_v11',JSON.stringify(db));render();if(window.driveChanged)window.driveChanged()};function monthDate(){return new Date(Number(shownMonth.slice(0,4)),Number(shownMonth.slice(5,7))-1,1)}function monthText(){return monthDate().toLocaleDateString(lang==='bn'?'bn-BD':'en-US',{month:'long',year:'numeric'})}
 function renderCategoryOptions(){let p=active(),s=$('category'),keep=s.value,base=['বাজার','খাবার','যাতায়াত','বেতন','বিল','অন্যান্য'];if(!Array.isArray(p.categories))p.categories=[...base];p.transactions.forEach(x=>{if(x.category&&!p.categories.includes(x.category))p.categories.push(x.category)});s.innerHTML='';[...new Set([...base,...p.categories])].forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;s.append(o)});if(keep&&[...s.options].some(o=>o.value===keep))s.value=keep;else s.value=p.categories[0]||base[0]};
 function render(){
   renderCategoryOptions();let photo=$('profilePhoto');let photoUrl=(db.customProfilePhoto||'')||(googleUser&&googleUser.picture)||'';if(photoUrl){photo.src=photoUrl;photo.style.display='block'}else{photo.removeAttribute('src');photo.style.display='none'}let sel=$('profile');sel.innerHTML='';db.profiles.forEach(p=>{let o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.append(o)});sel.value=db.active;$('monthName').textContent=monthText();
@@ -257,7 +257,6 @@ addVoice($('note'));
   try{const session=JSON.parse(localStorage.getItem('myhisab_session')||'null');if(session&&session.sub)enterAccount(session)}catch(e){localStorage.removeItem('myhisab_session')}
   applyBackground();
 })();
-// নগদ/বিকাশ/ব্যাংক, ধার শোধ
 function homeBook(){return db.profiles.some(p=>p.id==='default')?'default':db.profiles[0].id}
 function inBook(x){return (x.p||homeBook())===db.active}
 function debtLeft(x){return Math.max(0,Math.round((Number(x.amount)-(x.payments||[]).reduce((s,p)=>s+Number(p.amount),0))*100)/100)}
@@ -327,7 +326,6 @@ function renderDebts(){
   };
   render();
 })();
-// PIN লক
 (function(){
   const KEY='myhisab_pin';
   const hash=async p=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('myhisab:'+p)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -345,7 +343,6 @@ function renderDebts(){
   let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000)show()});
   show();
 })();
-// রিপোর্ট
 const reportSection=document.createElement('section');reportSection.className='panel';
 reportSection.innerHTML='<h3>রিপোর্ট</h3><div class="grid2"><select id="rKind" class="field"><option value="month">মাসিক</option><option value="year">বাৎসরিক</option></select><select id="rPeriod" class="field" aria-label="মাস বা বছর"></select></div><div id="rView"></div><div class="grid2" style="margin-top:14px"><button type="button" id="rXlsx">Excel ডাউনলোড</button><button type="button" id="rPdf">PDF ডাউনলোড</button></div>';
 function reportPeriods(){
@@ -403,7 +400,6 @@ async function makePdf(rows){
   const start=length,count=3+pages.length*3;push('xref\n0 '+count+'\n0000000000 65535 f \n');for(let n=1;n<count;n++)push(String(offsets[n]).padStart(10,'0')+' 00000 n \n');push('trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+start+'\n%%EOF');
   return parts;
 }
-// যাকাত
 const zakatSection=document.createElement('section');
 const COUNTRIES={BDT:'বাংলাদেশ',INR:'ভারত',PKR:'পাকিস্তান',SAR:'সৌদি আরব',AED:'আরব আমিরাত',QAR:'কাতার',KWD:'কুয়েত',OMR:'ওমান',MYR:'মালয়েশিয়া',SGD:'সিঙ্গাপুর',GBP:'যুক্তরাজ্য',EUR:'ইউরোপ',USD:'যুক্তরাষ্ট্র',CAD:'কানাডা',AUD:'অস্ট্রেলিয়া'};
 (function(){
@@ -437,7 +433,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
 // অ্যাপ লেআউট
 (function(){
   const ico=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
-  const I={zakat:'M20 14a8 8 0 11-10-10 7 7 0 0010 10z',report:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',minus:'M5 12h14',plus:'M12 5v14M5 12h14',wallet:'M4 7h15a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h12M16 13h2',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',swap:'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',debt:'M8 11a3 3 0 100-6 3 3 0 000 6M2 20c0-4 3-6 6-6s6 2 6 6M17 8v6M14 11h6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 15a3 3 0 100-6 3 3 0 000 6'};
+  const I={zakat:'M20 14a8 8 0 11-10-10 7 7 0 0010 10z',report:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',minus:'M5 12h14',plus:'M12 5v14M5 12h14',wallet:'M4 7h15a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h12M16 13h2',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',swap:'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',debt:'M8 11a3 3 0 100-6 3 3 0 000 6M2 20c0-4 3-6 6-6s6 2 6 6M17 8v6M14 11h6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 15a3 3 0 100-6 3 3 0 000 6',ai:'M12 2l2.4 7.4H22l-6 4.6 2.3 7.4L12 17l-6.3 4.4L8 14 2 9.4h7.6z'};
   const hut=(x,y)=>'<g transform="translate('+x+' '+y+')"><path d="M4 22h40v22H4z" fill="#a8693a"/><path d="M-4 24L24 2l28 22z" fill="#d9a441"/><path d="M19 30h11v14H19z" fill="#5a3418"/></g>';
   const palm=(x,y)=>'<g transform="translate('+x+' '+y+')" stroke="#14573c" stroke-width="5" fill="none" stroke-linecap="round"><path d="M0 60Q4 30 0 0" stroke="#6b4a2b"/><path d="M0 0q-14-8-24 4M0 0q14-8 24 4M0 0q-8-16-20-12M0 0q8-16 20-12"/></g>';
   const scene='<svg class="scene" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="230" fill="#bfe3dc"/><circle cx="330" cy="52" r="24" fill="#ffd36b"/><path d="M0 120Q70 70 150 112T320 100T400 108V230H0z" fill="#3f8f6a"/>'+palm(46,82)+palm(372,76)+hut(214,86)+hut(270,94)+'<path d="M0 142Q200 120 400 142V230H0z" fill="#d8b54a"/><path d="M0 176Q120 150 240 176T400 172V230H0z" fill="#3a9bb0"/><path d="M70 186q30 16 66 0-10 20-34 20t-32-20" fill="#5a3418"/><path d="M103 186v-30l22 24z" fill="#fff"/></svg>';
@@ -447,7 +443,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
   const main=document.querySelector('main.app'),auth=$('authPanel'),top=main.querySelector('.top');
   const box=id=>$(id).closest('section');
   const make=(cls,html)=>{const n=document.createElement('section');n.className=cls;n.innerHTML=html;return n};
-  const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report'],['zakat','যাকাত','zakat']];
+  const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report'],['zakat','যাকাত','zakat'],['ai','AI','ai']];
   const hero=make('hero',scene+'<div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">৳ ব্যালেন্স দেখুন</button></div></div><div class="mcard"><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div><div class="mcols"><div>আয়<b id="hInc"></b></div><div>খরচ<b id="hExp"></b></div></div></div>');
   const avg=make('panel avg','<div><span class="muted">দৈনিক গড় খরচ</span><b id="hAvg"></b></div><button type="button" id="hBudget">মাসিক বাজেট →</button>');
   const actions=make('quick',quick.map(([a,t,i])=>'<button type="button" data-do="'+a+'">'+ico(I[i])+t+'</button>').join(''));
@@ -469,7 +465,12 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
     window.scrollTo(0,0);
   }
   window.goPage=go;
-  function act(a){if(a==='income'||a==='expense'){resetForm();setType(a);$('category').value=a==='income'?'বেতন':'বাজার';go('add',a)}else if(a==='transfer'){go('wallet');transfer.scrollIntoView()}else go(a)}
+  function act(a){
+    if(a==='income'||a==='expense'){resetForm();setType(a);$('category').value=a==='income'?'বেতন':'বাজার';go('add',a)}
+    else if(a==='transfer'){go('wallet');transfer.scrollIntoView()}
+    else if(a==='ai'){go('more');const p=document.getElementById('aiPanel');if(p)setTimeout(()=>p.scrollIntoView({behavior:'smooth',block:'start'}),100)}
+    else go(a)
+  }
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.go));
   actions.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.do));
   $('tabAdd').addEventListener('click',()=>go('add'));
@@ -574,5 +575,139 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
   input.addEventListener('click',()=>{try{input.showPicker()}catch(e){input.focus()}});
   show();
 });
+// ===== AI সহকারী (Gemini) =====
+(function(){
+  const KEY_NAME='myhisab_gemini_key';
+  const MODEL='gemini-2.5-flash';
+  const getKey=()=>(localStorage.getItem(KEY_NAME)||'').trim();
+
+  async function gemini(prompt,opts={}){
+    const {json=false,maxTokens=512,temperature=0.2,system=''}=opts;
+    const key=getKey();
+    if(!key)throw new Error('আগে "আরও" পাতায় Gemini API key সেট করুন।');
+    const url='https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent?key='+encodeURIComponent(key);
+    const full=(system?system+'\n\n':'')+prompt;
+    const body={contents:[{role:'user',parts:[{text:full}]}],generationConfig:{temperature,maxOutputTokens:maxTokens,...(json?{responseMimeType:'application/json'}:{})}};
+    let res;
+    try{res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+    catch(e){throw new Error('নেটওয়ার্ক সমস্যা। ইন্টারনেট চেক করুন।')}
+    if(!res.ok){
+      let msg='API ত্রুটি ('+res.status+')';
+      try{const j=await res.json();if(j&&j.error&&j.error.message)msg=j.error.message}catch(e){}
+      if(res.status===400&&/API key/i.test(msg))msg='API key সঠিক নয়।';
+      else if(res.status===429)msg='ব্যবহারের সীমা (quota) শেষ। একটু পরে চেষ্টা করুন।';
+      else if(res.status===403)msg='API key-এর অনুমতি নেই বা ভুল।';
+      else if(res.status===404)msg='মডেল পাওয়া যায়নি। API key সঠিক কিনা দেখুন।';
+      throw new Error(msg);
+    }
+    const data=await res.json();
+    const parts=(data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts)||[];
+    const text=parts.map(p=>p.text||'').join('').trim();
+    if(!text){const reason=data.promptFeedback&&data.promptFeedback.blockReason;throw new Error(reason?('AI উত্তর দেয়নি ('+reason+')'):'AI উত্তর খালি এসেছে।')}
+    if(!json)return text;
+    let t=text.replace(/^```(?:json)?\s*/i,'').replace(/```$/i,'').trim();
+    try{return JSON.parse(t)}
+    catch(e){const m=t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch(e2){}}throw new Error('AI উত্তর বোঝা যায়নি।')}
+  }
+  window.AI={gemini,getKey};
+
+  // AI সেটিংস ও সহকারী (More page)
+  const aiSec=document.createElement('section');
+  aiSec.className='panel';aiSec.id='aiPanel';aiSec.dataset.page='more';
+  aiSec.innerHTML='<h3>✨ AI সহকারী (Gemini)</h3><p class="muted" style="margin:4px 0">নিজের Gemini API key দিন। ফ্রি key পাবেন: <b>aistudio.google.com/apikey</b> → Create API key। key শুধু আপনার ব্রাউজারে থাকবে। প্রশ্ন/লেখা Google-এর API-তে যাবে।</p><label class="label" for="aiKey">Gemini API key</label><div class="input-wrap"><input id="aiKey" type="password" class="field" placeholder="AIza..." autocomplete="off"><button id="aiKeySave" class="outline" type="button">সেভ</button></div><p id="aiKeyMsg" class="muted" style="margin:2px 0 0"></p><hr style="border:0;border-top:1px solid #e5ece7;margin:12px 0"><label class="label" for="aiQ">হিসাব সম্পর্কে প্রশ্ন করুন</label><div class="input-wrap"><input id="aiQ" class="field" placeholder="যেমন: এই মাসে বাজারে কত খরচ হয়েছে?"><button id="aiAsk" class="outline" type="button">জিজ্ঞাসা</button></div><div id="aiAnswer" class="muted" style="white-space:pre-wrap;margin-top:6px"></div>';
+  const footEl=document.querySelector('.foot');
+  if(footEl)footEl.before(aiSec);
+  $('aiKey').value=getKey();
+
+  $('aiKeySave').onclick=()=>{
+    const k=$('aiKey').value.trim();
+    if(!k){localStorage.removeItem(KEY_NAME);$('aiKeyMsg').textContent='✓ key মুছে ফেলা হয়েছে।';return}
+    localStorage.setItem(KEY_NAME,k);
+    $('aiKeyMsg').textContent=k.startsWith('AIza')?'✓ সেভ হয়েছে।':'⚠️ সেভ হয়েছে, তবে Gemini key সাধারণত "AIza" দিয়ে শুরু হয়।';
+    setTimeout(()=>{if($('aiKeyMsg').textContent.startsWith('✓'))$('aiKeyMsg').textContent=''},2500);
+  };
+
+  function buildContext(){
+    const tx=active().transactions.filter(x=>x.currency==='BDT');
+    const sum=(list,t)=>list.filter(x=>x.type===t).reduce((s,x)=>s+Number(x.amount),0);
+    const monthTx=tx.filter(x=>(x.date||'').slice(0,7)===shownMonth);
+    const cats={};
+    monthTx.filter(x=>x.type==='expense').forEach(x=>{const c=x.category||'অন্যান্য';cats[c]=(cats[c]||0)+Number(x.amount)});
+    const recent=[...tx].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,20).map(x=>({date:x.date,type:x.type,amount:x.amount,category:x.category,note:x.note||'',account:ACCOUNTS[x.account||'cash']||'অন্য'}));
+    const debts=db.debts.filter(inBook).map(d=>({type:d.type,name:d.name,amount:d.amount,left:debtLeft(d)}));
+    return {month:shownMonth,monthIncome:sum(monthTx,'income'),monthExpense:sum(monthTx,'expense'),monthBalance:sum(monthTx,'income')-sum(monthTx,'expense'),monthBudget:db.budgets[active().id+'_'+shownMonth]||0,monthExpenseByCategory:cats,recentTransactions:recent,debts};
+  }
+
+  $('aiAsk').onclick=async()=>{
+    const ans=$('aiAnswer');const q=$('aiQ').value.trim();
+    if(!q){ans.textContent='একটি প্রশ্ন লিখুন।';return}
+    if(!getKey()){ans.textContent='আগে উপরে API key সেট করুন।';return}
+    ans.textContent='AI ভাবছে...';$('aiAsk').disabled=true;
+    try{
+      const ctx=buildContext();
+      const system='তুমি "My হিসাব" অ্যাপের সহকারী। বাংলায় সংক্ষিপ্ত, নির্ভুল উত্তর দাও। শুধু প্রদত্ত ডেটার ভিত্তিতে উত্তর দাও; না থাকলে স্পষ্ট বলো "এ তথ্য হিসাবে নেই"।';
+      const prompt='হিসাবের ডেটা:\n'+JSON.stringify(ctx)+'\n\nপ্রশ্ন: '+q;
+      ans.textContent=await gemini(prompt,{system,maxTokens:500,temperature:0.3});
+    }catch(e){ans.textContent='❌ '+(e.message||'AI কাজ করছে না')}
+    finally{$('aiAsk').disabled=false}
+  };
+
+  // স্মার্ট এন্ট্রি (add form)
+  const addSection=$('addView');
+  if(addSection){
+    const aiRow=document.createElement('div');aiRow.style.cssText='margin-top:6px';
+    aiRow.innerHTML='<button type="button" id="aiFill" class="outline" style="width:100%">✨ AI দিয়ে ফর্ম পূরণ করুন</button><p id="aiFillMsg" class="muted" style="margin:6px 0 0"></p>';
+    const saveRow=$('save').closest('.row');
+    if(saveRow)saveRow.before(aiRow);
+    $('aiFill').onclick=async()=>{
+      const msg=$('aiFillMsg');const note=$('note').value.trim();
+      if(!note){msg.textContent='আগে বিবরণে লিখুন বা 🎤 চেপে বলুন — যেমন: "বিকাশে ৫০০ টাকা বাজারে খরচ"।';return}
+      if(!getKey()){msg.textContent='আগে "আরও" পাতায় গিয়ে Gemini API key সেট করুন।';return}
+      msg.textContent='AI ভাবছে...';$('aiFill').disabled=true;
+      try{
+        const cats=[...$('category').options].map(o=>o.value);
+        const accs=[...$('account').options].map(o=>o.value+'='+o.textContent).join(', ');
+        const today=localDate(new Date());
+        const current={type:$('type').value,amount:Number($('amountInput').value)||null,category:$('category').value,account:$('account').value,date:$('date').value||today};
+        const prompt='আজকের তারিখ: '+today+'\nবৈধ খাত: '+cats.join(', ')+'\nবৈধ অ্যাকাউন্ট (key=নাম): '+accs+'\n\nইউজারের লেখা: """'+note+'"""\nবর্তমানে ফর্মে: '+JSON.stringify(current)+'\n\nউপরের লেখা থেকে একটি লেনদেনের তথ্য বের করো। যা ফর্মে আছে তা যদি লেখার সাথে না মেলে তাহলে লেখাকে প্রাধান্য দাও।\n\nশুধু JSON: { "type": "income"|"expense", "amount": number, "category": string, "account": "key", "date": "YYYY-MM-DD", "note": string }';
+        const out=await gemini(prompt,{json:true,maxTokens:256,temperature:0.1});
+        if(out.type==='income'||out.type==='expense')setType(out.type);
+        if(out.amount>0)$('amountInput').value=out.amount;
+        if(out.category){const cs=$('category');if([...cs.options].some(o=>o.value===out.category))cs.value=out.category;else{const o=document.createElement('option');o.value=out.category;o.textContent=out.category;cs.append(o);cs.value=out.category}}
+        if(out.account&&[...$('account').options].some(o=>o.value===out.account))$('account').value=out.account;
+        if(out.date&&/^\d{4}-\d{2}-\d{2}$/.test(out.date))$('date').value=out.date;
+        if(out.note)$('note').value=out.note;
+        const bits=[];if(out.type)bits.push(out.type==='income'?'আয়':'খরচ');if(out.amount)bits.push('৳'+out.amount);if(out.category)bits.push(out.category);if(out.account)bits.push(ACCOUNTS[out.account]||out.account);if(out.date)bits.push(dmy(out.date));
+        msg.textContent='✓ AI বুঝেছে: '+bits.join(' · ')+' — চেক করে "যোগ করুন" চাপুন।';
+      }catch(e){msg.textContent='❌ '+(e.message||'AI কাজ করছে না')}
+      finally{$('aiFill').disabled=false}
+    };
+  }
+
+  // রিপোর্টে AI পরামর্শ
+  if(typeof reportSection!=='undefined'&&reportSection){
+    const btn=document.createElement('button');btn.type='button';btn.id='rAiInsight';btn.className='outline';btn.style.cssText='width:100%;margin-top:10px';btn.textContent='✨ AI পরামর্শ নিন';
+    reportSection.appendChild(btn);
+    const box=document.createElement('div');box.id='rAiBox';box.className='muted';box.style.cssText='white-space:pre-wrap;margin-top:8px';
+    reportSection.appendChild(box);
+    btn.onclick=async()=>{
+      if(!getKey()){box.textContent='আগে "আরও" পাতায় গিয়ে Gemini API key সেট করুন।';return}
+      box.textContent='AI ভাবছে...';btn.disabled=true;
+      try{
+        const p=$('rPeriod').value,isYear=p.length===4;
+        const tx=active().transactions.filter(x=>(x.date||'').startsWith(p)&&x.currency==='BDT');
+        const inc=tx.filter(x=>x.type==='income').reduce((s,x)=>s+Number(x.amount),0);
+        const exp=tx.filter(x=>x.type==='expense').reduce((s,x)=>s+Number(x.amount),0);
+        const cats={};tx.filter(x=>x.type==='expense').forEach(x=>{const c=x.category||'অন্যান্য';cats[c]=(cats[c]||0)+Number(x.amount)});
+        const budget=isYear?0:(db.budgets[active().id+'_'+p]||0);
+        const catLines=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>'- '+k+': ৳'+v.toFixed(2)).join('\n')||'(কোনো খরচ নেই)';
+        const system='তুমি একজন বাজেট পরামর্শক। সংক্ষিপ্ত, বাস্তবসম্মত, বাংলায় পরামর্শ দাও। ভূমিকা/সমাপ্তি ছাড়া সরাসরি বুলেট পয়েন্ট দাও।';
+        const prompt='সময়কাল: '+p+' ('+(isYear?'বাৎসরিক':'মাসিক')+')\nমোট আয়: ৳'+inc.toFixed(2)+'\nমোট খরচ: ৳'+exp.toFixed(2)+'\nঅবশিষ্ট: ৳'+(inc-exp).toFixed(2)+'\nবাজেট: '+(budget?'৳'+budget.toFixed(2):'সেট করা নেই')+'\nখরচের খাতসমূহ:\n'+catLines+'\n\n3-5টি সংক্ষিপ্ত পরামর্শ দাও (প্রতিটি ১-২ লাইন), "-" দিয়ে শুরু করে।';
+        box.textContent=await gemini(prompt,{system,maxTokens:500,temperature:0.4});
+      }catch(e){box.textContent='❌ '+(e.message||'AI কাজ করছে না')}
+      finally{btn.disabled=false}
+    };
+  }
+})();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script></body></html>
