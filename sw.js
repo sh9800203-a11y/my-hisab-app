@@ -1,4 +1,4 @@
-const CACHE = 'my-hisab-pwa-v3';
+const CACHE = 'my-hisab-pwa-v4;
 const FILES = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES).catch(()=>{})));
