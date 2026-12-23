@@ -580,10 +580,20 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
   async function tryModel(model,key,body){
     const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
     let res;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),25000);
     try{
-      res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+      res=await fetch(url,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-goog-api-key':key},
+        body:JSON.stringify(body),
+        signal:controller.signal
+      });
     }catch(e){
-      throw new Error('নেটওয়ার্ক সমস্যা। ইন্টারনেট চেক করুন।');
+      if(e && e.name==='AbortError') throw new Error('২৫ সেকেন্ডেও Gemini থেকে উত্তর আসেনি। ইন্টারনেট বা API সার্ভার পরীক্ষা করে আবার চেষ্টা করুন।');
+      throw new Error('Gemini API-তে সংযোগ হচ্ছে না। ইন্টারনেট/VPN পরীক্ষা করুন।');
+    }finally{
+      clearTimeout(timeout);
     }
     return res;
   }
@@ -644,7 +654,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
       if(res.status===429)throw new Error('ব্যবহারের সীমা (quota) শেষ। একটু পরে চেষ্টা করুন।');
       throw new Error(msg);
     }
-    if(lastErr==='model-not-found')throw new Error('কোনো Gemini মডেল পাওয়া যায়নি। API key https://aistudio.google.com/apikey থেকে নতুন করে নিন।');
+    if(lastErr==='model-not-found')throw new Error('এই API key-তে Gemini 3.8 Flash বা 3.5 Flash-Lite মডেল পাওয়া যায়নি। Google AI Studio-তে API key ও Gemini API access পরীক্ষা করুন।');
     throw new Error('AI কাজ করছে না।');
   }
   window.AI={gemini,getKey};
@@ -680,7 +690,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
     const ans=$('aiAnswer');const q=$('aiQ').value.trim();
     if(!q){ans.textContent='একটি প্রশ্ন লিখুন।';return}
     if(!getKey()){ans.textContent='আগে উপরে API key সেট করুন।';return}
-    ans.textContent='AI ভাবছে...';$('aiAsk').disabled=true;
+    ans.textContent='AI থেকে উত্তর আসছে...';$('aiAsk').disabled=true;
     try{
       const ctx=buildContext();
       const system='তুমি "My হিসাব" অ্যাপের সহকারী। বাংলায় সংক্ষিপ্ত, নির্ভুল উত্তর দাও। শুধু প্রদত্ত ডেটার ভিত্তিতে উত্তর দাও; না থাকলে স্পষ্ট বলো "এ তথ্য হিসাবে নেই"।';
@@ -700,7 +710,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
       const msg=$('aiFillMsg');const note=$('note').value.trim();
       if(!note){msg.textContent='আগে বিবরণে লিখুন বা 🎤 চেপে বলুন — যেমন: "বিকাশে ৫০০ টাকা বাজারে খরচ"।';return}
       if(!getKey()){msg.textContent='আগে "আরও" পাতায় গিয়ে Gemini API key সেট করুন।';return}
-      msg.textContent='AI ভাবছে...';$('aiFill').disabled=true;
+      msg.textContent='AI থেকে উত্তর আসছে...';$('aiFill').disabled=true;
       try{
         const cats=[...$('category').options].map(o=>o.value);
         const accs=[...$('account').options].map(o=>o.value+'='+o.textContent).join(', ');
@@ -728,7 +738,7 @@ function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency(
     reportSection.appendChild(box);
     btn.onclick=async()=>{
       if(!getKey()){box.textContent='আগে "আরও" পাতায় গিয়ে Gemini API key সেট করুন।';return}
-      box.textContent='AI ভাবছে...';btn.disabled=true;
+      box.textContent='AI থেকে উত্তর আসছে...';btn.disabled=true;
       try{
         const p=$('rPeriod').value,isYear=p.length===4;
         const tx=active().transactions.filter(x=>(x.date||'').startsWith(p)&&x.currency==='BDT');
