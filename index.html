@@ -120,6 +120,8 @@ initGoogleLogin();
      budgets:{...remote.budgets,...local.budgets},
      accounts:{...remote.accounts,...local.accounts},
      accountBook:{...remote.accountBook,...local.accountBook},
+     layout:{...remote.layout,...local.layout},
+     zakat:{...remote.zakat,...local.zakat},
      transfers:join(local.transfers,remote.transfers),
      buttons:join(local.buttons,remote.buttons)};
  }
@@ -579,10 +581,63 @@ function makePdf(rows){
   return parts;
 }
 
+// ===== যাকাত: সোনা-রুপার দাম ও মুদ্রার রেট অনলাইন থেকে =====
+const zakatSection=document.createElement('section');
+const COUNTRIES={BDT:'বাংলাদেশ',INR:'ভারত',PKR:'পাকিস্তান',SAR:'সৌদি আরব',AED:'আরব আমিরাত',QAR:'কাতার',KWD:'কুয়েত',OMR:'ওমান',MYR:'মালয়েশিয়া',SGD:'সিঙ্গাপুর',GBP:'যুক্তরাজ্য',EUR:'ইউরোপ',USD:'যুক্তরাষ্ট্র',CAD:'কানাডা',AUD:'অস্ট্রেলিয়া'};
+(function(){
+  const field=(id,label)=>'<label class="label" for="'+id+'">'+label+'</label><input id="'+id+'" class="field" type="number" min="0" step="any" inputmode="decimal">';
+  zakatSection.innerHTML='<div class="panel"><h3>যাকাত (হানাফি নিয়ম)</h3><label class="label" for="zCur">আপনার দেশ</label><select id="zCur" class="field">'+Object.entries(COUNTRIES).map(([k,v])=>'<option value="'+k+'">'+v+' · '+k+'</option>').join('')+'</select><div id="zPrice" class="muted"></div><button type="button" id="zReload" class="outline">দাম আবার আনুন</button><p class="muted">এটা আন্তর্জাতিক বাজারের খাঁটি সোনা-রুপার দাম। স্থানীয় দোকানের দাম আলাদা হলে নিচে নিজে লিখুন।</p>'+field('zGoldRate','স্থানীয় সোনার দাম, প্রতি গ্রাম (ঐচ্ছিক)')+field('zSilverRate','স্থানীয় রুপার দাম, প্রতি গ্রাম (ঐচ্ছিক)')+'</div><div class="panel"><h3>আপনার সম্পদ</h3>'+field('zGold','সোনা (ভরি)')+'<select id="zKarat" class="field" aria-label="সোনার ক্যারেট"><option value="0.916">২২ ক্যারেট</option><option value="0.875">২১ ক্যারেট</option><option value="0.75">১৮ ক্যারেট</option><option value="1">২৪ ক্যারেট</option></select>'+field('zSilver','রুপা (ভরি)')+field('zGoods','বিক্রির জন্য রাখা মালের দাম')+field('zOther','অন্য সঞ্চয় বা বিনিয়োগ')+'<p class="muted">নগদ, ব্যাংক, মোবাইল ওয়ালেট, পাওনা ও দেনা এই খাতা থেকে নেওয়া হয়।</p></div><div class="panel" id="zResult" role="status"></div>';
+})();
+function zakatData(){return((db.zakat=db.zakat||{})[db.active]=db.zakat[db.active]||{})}
+function zakatCurrency(){
+  const saved=localStorage.getItem('myhisab_country');if(saved)return saved;
+  const byZone={'Asia/Dhaka':'BDT','Asia/Kolkata':'INR','Asia/Calcutta':'INR','Asia/Karachi':'PKR','Asia/Riyadh':'SAR','Asia/Dubai':'AED','Asia/Qatar':'QAR','Asia/Kuwait':'KWD','Asia/Muscat':'OMR','Asia/Kuala_Lumpur':'MYR','Asia/Singapore':'SGD','Europe/London':'GBP'};
+  return byZone[Intl.DateTimeFormat().resolvedOptions().timeZone]||'BDT';
+}
+function savedPrice(cur){try{return JSON.parse(localStorage.getItem('myhisab_price_'+cur))}catch(e){return null}}
+let zakatLoading=false,zakatError='';
+async function zakatFetch(){
+  const cur=zakatCurrency();if(zakatLoading)return;zakatLoading=true;zakatError='';zakatShow();
+  try{
+    const res=await fetch('https://xaus.com/api/v1/spot?currency='+cur);
+    if(!res.ok)throw new Error(res.status);
+    const j=await res.json(),fx=Number(j.fx_rate),gold=Number(j.spot_usd_oz),silver=Number(j.silver_usd_oz);
+    if(!(fx>0&&gold>0&&silver>0))throw new Error('data');
+    const bdt=cur==='BDT'?fx:Number(j.fx_rates&&j.fx_rates.BDT);
+    localStorage.setItem('myhisab_price_'+cur,JSON.stringify({gold:gold/31.1034768*fx,silver:silver/31.1034768*fx,fromBdt:bdt>0?fx/bdt:0,usd:fx,time:Date.now(),old:!!j.stale}));
+  }catch(e){zakatError='নতুন দাম আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন, অথবা দাম নিজে লিখুন।'}
+  zakatLoading=false;zakatShow();
+}
+function zakatShow(){
+  const cur=zakatCurrency(),z=zakatData(),price=savedPrice(cur);
+  const fmt=n=>cur+' '+Math.round(n).toLocaleString('bn-BD');
+  $('zCur').value=cur;
+  ['zGoldRate','zSilverRate','zGold','zSilver','zGoods','zOther'].forEach(id=>{if(document.activeElement!==$(id))$(id).value=z[id==='zGoldRate'||id==='zSilverRate'?id+cur:id]||''});
+  $('zKarat').value=z.zKarat||'0.916';
+  const goldRate=Number(z['zGoldRate'+cur])||(price?price.gold*Number($('zKarat').value):0),silverRate=Number(z['zSilverRate'+cur])||(price?price.silver:0);
+  $('zPrice').textContent=zakatLoading?'দাম আনা হচ্ছে...':(zakatError?zakatError+' ':'')+(price?'প্রতি গ্রাম: সোনা (২৪ ক্যারেট) '+fmt(price.gold)+', রুপা '+fmt(price.silver)+' · আনা হয়েছে '+new Date(price.time).toLocaleString('bn-BD')+(price.old?' (উৎসের দাম পুরোনো)':''):'');
+  // এই খাতার টাকা ও ধার-দেনা (অ্যাপে BDT/USD থাকে, তাই দেশের মুদ্রায় বদলে নেওয়া হয়)
+  const toCur=cur==='BDT'?1:(price?price.fromBdt:0);
+  const money1=x=>x.currency==='USD'?Number(x.amount)*(price?price.usd:0):Number(x.amount)*toCur;
+  const cash=active().transactions.reduce((s,x)=>s+(x.type==='income'?1:-1)*money1(x),0);
+  const debt=t=>db.debts.filter(x=>inBook(x)&&x.type===t).reduce((s,x)=>s+debtLeft(x)*toCur,0);
+  const box=$('zResult');box.replaceChildren();
+  const line=(a,b,big)=>{const r=document.createElement('div');r.className='row';r.style.padding='5px 0';const k=document.createElement('span'),v=document.createElement(big?'h3':'b');k.textContent=a;v.textContent=b;v.style.margin='0';r.append(k,v);box.append(r)};
+  if(!silverRate||!toCur){line('হিসাব করতে রুপার দাম দরকার','');return}
+  if(Number(z.zGold)>0&&!goldRate){line('হিসাব করতে সোনার দাম দরকার','');return}
+  const gold=(Number(z.zGold)||0)*11.664*goldRate,silver=(Number(z.zSilver)||0)*11.664*silverRate,goods=Number(z.zGoods)||0,other=Number(z.zOther)||0;
+  const total=Math.max(0,cash)+debt('receive')+gold+silver+goods+other,net=total-debt('pay'),nisab=612.36*silverRate;
+  line('নগদ, ব্যাংক ও ওয়ালেট',fmt(Math.max(0,cash)));line('পাওনা',fmt(debt('receive')));line('সোনা ও রুপা',fmt(gold+silver));line('মাল ও অন্যান্য',fmt(goods+other));line('দেনা বাদ','− '+fmt(debt('pay')));
+  line('যাকাতযোগ্য সম্পদ',fmt(Math.max(0,net)));line('নিসাব (৬১২.৩৬ গ্রাম রুপা)',fmt(nisab));
+  if(net>=nisab)line('যাকাত (২.৫%)',fmt(net*0.025),true);else line('নিসাবের কম, যাকাত ফরজ হয়নি','');
+  const note=document.createElement('p');note.className='muted';note.textContent='সম্পদ নিসাবের উপরে থেকে চান্দ্র এক বছর পূর্ণ হলে যাকাত দিতে হয়। এটা প্রাথমিক হিসাব, একজন আলেমের সাথে মিলিয়ে নিন।';box.append(note);
+}
+function zakatOpen(){zakatError='';zakatShow();const p=savedPrice(zakatCurrency());if(!p||Date.now()-p.time>3600000)zakatFetch()}
+
 // ===== অ্যাপের মতো সাজানো: হোম, ওয়ালেট, নিচের মেনু =====
 (function(){
   const ico=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
-  const I={report:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',minus:'M5 12h14',plus:'M12 5v14M5 12h14',wallet:'M4 7h15a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h12M16 13h2',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',swap:'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',debt:'M8 11a3 3 0 100-6 3 3 0 000 6M2 20c0-4 3-6 6-6s6 2 6 6M17 8v6M14 11h6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 15a3 3 0 100-6 3 3 0 000 6'};
+  const I={zakat:'M20 14a8 8 0 11-10-10 7 7 0 0010 10z',report:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-6M15 17v-4',home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',minus:'M5 12h14',plus:'M12 5v14M5 12h14',wallet:'M4 7h15a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h12M16 13h2',more:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',swap:'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7',debt:'M8 11a3 3 0 100-6 3 3 0 000 6M2 20c0-4 3-6 6-6s6 2 6 6M17 8v6M14 11h6',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 15a3 3 0 100-6 3 3 0 000 6'};
 
   // নিজস্ব আঁকা গ্রামের দৃশ্য
   const hut=(x,y)=>'<g transform="translate('+x+' '+y+')"><path d="M4 22h40v22H4z" fill="#a8693a"/><path d="M-4 24L24 2l28 22z" fill="#d9a441"/><path d="M19 30h11v14H19z" fill="#5a3418"/></g>';
@@ -624,7 +679,7 @@ function makePdf(rows){
   .nav button{flex:1;background:none;color:#68766f;border:0;padding:5px 0;font-size:12px;display:grid;justify-items:center;gap:2px}
   .nav button.active{color:#0d7056;background:#e8f2ee}
   .app{padding:12px 16px 100px;background:#f8fbfaf5;min-height:100vh}
-  .hero{margin:-12px -16px 0;padding:8px 16px 0}#newBook[hidden]{display:none}.who{gap:10px}.who>div{flex:1;min-width:0}.who>span{flex:none}.who b{overflow-wrap:anywhere}
+  .hero{margin:-12px -16px 0;padding:8px 16px 0}#newBook[hidden],.quick button[hidden]{display:none}.who{gap:10px}.who>div{flex:1;min-width:0}.who>span{flex:none}.who b{overflow-wrap:anywhere}
   .mcard{padding:12px 14px}.mcols{margin-top:10px}
   .panel{margin:16px 0;padding:16px;border:0;box-shadow:0 3px 14px #0b4a3b14}
   .quick{margin:12px 0}.quick button{overflow-wrap:anywhere}
@@ -635,7 +690,7 @@ function makePdf(rows){
   const box=id=>$(id).closest('section');
   const make=(cls,html)=>{const n=document.createElement('section');n.className=cls;n.innerHTML=html;return n};
 
-  const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report']];
+  const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report'],['zakat','যাকাত','zakat']];
   const hero=make('hero',scene+'<div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">৳ ব্যালেন্স দেখুন</button></div></div><div class="mcard"><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div><div class="mcols"><div>আয়<b id="hInc"></b></div><div>খরচ<b id="hExp"></b></div></div></div>');
   const avg=make('panel avg','<div><span class="muted">দৈনিক গড় খরচ</span><b id="hAvg"></b></div><button type="button" id="hBudget">মাসিক বাজেট →</button>');
   const actions=make('quick',quick.map(([a,t,i])=>'<button type="button" data-do="'+a+'">'+ico(I[i])+t+'</button>').join(''));
@@ -649,6 +704,7 @@ function makePdf(rows){
     add:[$('addView')],
     history:[$('historyView')],
     report:[reportSection],
+    zakat:[zakatSection],
     debt:[box('debtTitle')],
     wallet:[box('accountList'),transfer],
     more:[box('profile'),box('budgetTitle'),box('categorySpend'),$('driveStatus').parentElement,$('backupView'),box('newPin'),foot]
@@ -662,6 +718,7 @@ function makePdf(rows){
 
   function go(page,tab){
     if(page==='report')reportRender();
+    if(page==='zakat')zakatOpen();
     main.querySelectorAll(':scope>[data-page]').forEach(n=>n.classList.toggle('on',n.dataset.page===page));
     nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.go===(tab||page)));
     document.body.classList.toggle('at-home',page==='home');
@@ -680,6 +737,11 @@ function makePdf(rows){
   $('rKind').onchange=$('rPeriod').onchange=reportRender;
   $('rXlsx').onclick=()=>saveFile('hisab-'+$('rPeriod').value+'.xlsx',makeXlsx(reportRows()),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   $('rPdf').onclick=()=>saveFile('hisab-'+$('rPeriod').value+'.pdf',makePdf(reportRows()),'application/pdf');
+  $('zCur').onchange=()=>{localStorage.setItem('myhisab_country',$('zCur').value);zakatOpen()};
+  $('zReload').onclick=zakatFetch;
+  ['zGoldRate','zSilverRate','zGold','zKarat','zSilver','zGoods','zOther'].forEach(id=>$(id).onchange=()=>{
+    zakatData()[id==='zGoldRate'||id==='zSilverRate'?id+zakatCurrency():id]=$(id).value;persist();zakatShow();
+  });
   $('hAll').onclick=()=>go('history');
   $('hBudget').onclick=()=>{go('more');box('budgetTitle').scrollIntoView()};
   $('hPrev').onclick=()=>$('prevMonth').click();$('hNext').onclick=()=>$('nextMonth').click();
@@ -697,7 +759,7 @@ function makePdf(rows){
     $('tAmount').value='';$('tMsg').textContent='ট্রান্সফার হয়েছে।';persist();
   };
 
-  const maker=make('panel','<h3>নতুন বোতাম</h3><input id="bName" class="field" maxlength="16" placeholder="বোতামের নাম, যেমন চা"><div class="grid2"><select id="bType" class="field"><option value="expense">খরচ</option><option value="income">আয়</option></select><input id="bAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="টাকা (ঐচ্ছিক)"></div><div class="row"><button type="button" id="bSave">বোতাম যোগ করুন</button><button type="button" id="bClose" class="outline">বন্ধ</button></div><div id="bMsg" class="muted"></div><div id="bList"></div>');
+  const maker=make('panel','<h3>বোতাম যোগ ও সাজানো</h3><input id="bName" class="field" maxlength="16" placeholder="বোতামের নাম, যেমন চা"><div class="grid2"><select id="bType" class="field"><option value="expense">খরচ</option><option value="income">আয়</option></select><input id="bAmount" class="field" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="টাকা (ঐচ্ছিক)"></div><div class="row"><button type="button" id="bSave">বোতাম যোগ করুন</button><button type="button" id="bClose" class="outline">বন্ধ</button></div><div id="bMsg" class="muted"></div><p class="muted">নাম বদলাতে লেখায় চাপুন। সরাতে ↑ ↓, মুছতে × চাপুন।</p><div id="bList"></div><button type="button" id="bRestore" class="outline">মুছে ফেলা বোতাম ফিরিয়ে আনুন</button>');
   maker.hidden=true;actions.after(maker);maker.dataset.page='home';
   $('bClose').onclick=()=>maker.hidden=true;
   $('bSave').onclick=()=>{
@@ -708,20 +770,56 @@ function makePdf(rows){
     $('bName').value=$('bAmount').value=$('bMsg').textContent='';persist();
   };
   function drawButtons(){
-    const list=(db.buttons||[]).filter(inBook);
-    actions.querySelectorAll('[data-own]').forEach(n=>n.remove());
-    const tile=(icon,text,fn)=>{const b=document.createElement('button');b.type='button';b.dataset.own='1';b.innerHTML=ico(icon);b.append(text);b.onclick=fn;actions.append(b)};
-    list.forEach(x=>tile(x.type==='income'?I.plus:I.minus,x.name,()=>{
-      const p=active();if(!p.categories.includes(x.name)){p.categories.push(x.name);renderCategoryOptions()}
-      act(x.type);$('category').value=x.name;$('amountInput').value=x.amount||'';
+    const own=(db.buttons||[]).filter(inBook);
+    const lay=((db.layout=db.layout||{})[db.active]=db.layout[db.active]||{order:[],names:{},hidden:[]});
+    actions.querySelectorAll('[data-own],[data-add]').forEach(n=>n.remove());
+    const make1=(icon,text)=>{const b=document.createElement('button');b.type='button';b.innerHTML=ico(icon);b.append(text);return b};
+    const items=quick.map(([key,label,icon])=>{
+      const b=actions.querySelector('[data-do="'+key+'"]');
+      b.lastChild.textContent=lay.names[key]||label;b.hidden=lay.hidden.includes(key);
+      return{key,name:lay.names[key]||label,node:b};
+    });
+    own.forEach(x=>{
+      const b=make1(x.type==='income'?I.plus:I.minus,x.name);b.dataset.own='1';
+      b.onclick=()=>{
+        const p=active();if(!p.categories.includes(x.name)){p.categories.push(x.name);renderCategoryOptions()}
+        act(x.type);$('category').value=x.name;$('amountInput').value=x.amount||'';
+      };
+      items.push({key:x.id,name:x.name,node:b,own:x});
+    });
+    const rank=i=>{const n=lay.order.indexOf(i.key);return n<0?999:n};
+    items.sort((a,b)=>rank(a)-rank(b));
+    items.forEach(i=>actions.append(i.node));
+    const add=make1(I.plus,'যোগ/সাজান');add.dataset.add='1';
+    add.onclick=()=>{maker.hidden=false;maker.scrollIntoView({block:'start'})};
+    actions.append(add);
+
+    const shown=items.filter(i=>i.own||!lay.hidden.includes(i.key));
+    const small=(text,label,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls||'outline tiny';b.setAttribute('aria-label',label);b.onclick=fn;return b};
+    const move=(at,step)=>{
+      const keys=shown.map(i=>i.key),to=at+step;if(to<0||to>=keys.length)return;
+      [keys[at],keys[to]]=[keys[to],keys[at]];lay.order=keys;persist();
+    };
+    $('bList').replaceChildren(...shown.map((i,at)=>{
+      const row=document.createElement('div'),input=document.createElement('input');
+      row.className='rec';row.style.gap='6px';input.className='field';input.style.cssText='flex:1;min-width:0;margin:0';
+      input.value=i.name;input.maxLength=16;input.setAttribute('aria-label','বোতামের নাম');
+      input.onchange=()=>{
+        const name=input.value.trim();if(!name){input.value=i.name;return}
+        if(i.own){i.own.name=name;const p=active();if(!p.categories.includes(name))p.categories.push(name)}
+        else lay.names[i.key]=name;
+        persist();
+      };
+      row.append(input,small('↑','উপরে সরান',()=>move(at,-1)),small('↓','নিচে সরান',()=>move(at,1)),small('×','মুছুন',()=>{
+        if(!confirm(i.name+' বোতামটি মুছবেন?'))return;
+        if(i.own){(db.deleted=db.deleted||[]).push(i.key);db.buttons=db.buttons.filter(y=>y.id!==i.key)}
+        else lay.hidden=[...lay.hidden,i.key];
+        persist();
+      },'danger tiny'));
+      return row;
     }));
-    tile(I.plus,'নতুন বোতাম',()=>{maker.hidden=false;maker.scrollIntoView({block:'center'})});
-    $('bList').replaceChildren(...list.map(x=>{
-      const row=document.createElement('div'),name=document.createElement('span'),del=document.createElement('button');
-      row.className='rec';name.textContent=x.name;name.style.flex='1';del.className='danger tiny';del.textContent='মুছুন';
-      del.onclick=()=>{if(confirm(x.name+' বোতামটি মুছবেন?')){(db.deleted=db.deleted||[]).push(x.id);db.buttons=db.buttons.filter(y=>y.id!==x.id);persist()}};
-      row.append(name,del);return row;
-    }));
+    $('bRestore').hidden=!lay.hidden.length;
+    $('bRestore').onclick=()=>{lay.hidden=[];persist()};
   }
 
   const bar=document.createElement('div');
