@@ -33,6 +33,7 @@ function onGoogleCredential(response){
  const user={sub:payload.sub,email:payload.email,name:payload.name||payload.email,picture:payload.picture||''};
  localStorage.setItem('myhisab_session',JSON.stringify(user));
  enterAccount(user);
+ setTimeout(()=>window.driveLogin&&window.driveLogin(),0);
 }
 // লগইন করা অ্যাকাউন্টের হিসাব খোলে (রিফ্রেশের পরও ব্যবহার হয়)
 function enterAccount(user){
@@ -171,7 +172,7 @@ initGoogleLogin();
    timer=setTimeout(sync,1500);
  };
 
- $('driveConnect').onclick=()=>{
+ const connect=()=>{
    if(!window.google?.accounts?.oauth2){
      status('Google সংযোগ লোড হয়নি। পৃষ্ঠা রিফ্রেশ করুন।');
      return;
@@ -180,6 +181,7 @@ initGoogleLogin();
      client_id:GOOGLE_CLIENT_ID,
      scope:'https://www.googleapis.com/auth/drive.file',
      hint:googleUser&&googleUser.email,
+     prompt:'',
      callback:r=>{
        if(r.error){status('সংযোগ হয়নি: '+r.error);return}
        token=r.access_token;
@@ -187,11 +189,28 @@ initGoogleLogin();
        sessionStorage.setItem('myhisab_drive',JSON.stringify({token,owner,until:Date.now()+(Number(r.expires_in)||3600)*1000}));
        sync();
      },
-     error_callback:e=>status('সংযোগ হয়নি: '+e.type)
+     error_callback:e=>{status('সংযোগ হয়নি: '+e.type);if(e.type==='popup_failed_to_open')arm()}
    }).requestAccessToken();
  };
 
+ $('driveConnect').onclick=connect;
+
+ // পপআপ আটকে গেলে বা পেজ নতুন করে খুললে, প্রথম চাপেই সিঙ্ক চালু হবে
+ let armed=false;
+ function firstTap(e){
+   const lock=$('lock');
+   if(!googleUser||(lock&&!lock.hidden)||e.target.closest('#signOut,#driveConnect,#lock'))return;
+   if(!window.google?.accounts?.oauth2)return;
+   disarm();
+   if(!token)connect();
+ }
+ function arm(){if(!armed){armed=true;document.addEventListener('click',firstTap,true)}}
+ function disarm(){armed=false;document.removeEventListener('click',firstTap,true)}
+ window.driveLogin=()=>{arm();if(window.google?.accounts?.oauth2){disarm();connect()}};
+ setTimeout(()=>{if(googleUser&&!token){status('স্ক্রিনে যেকোনো জায়গায় চাপ দিলে সিঙ্ক চালু হবে।');arm()}},50);
+
  $('signOut').addEventListener('click',()=>{
+   disarm();
    sessionStorage.removeItem('myhisab_drive');token=null;owner=null;clearTimeout(timer);
    status('সিঙ্ক চালু করতে নিচের বাটনে চাপ দিন।');
  });
