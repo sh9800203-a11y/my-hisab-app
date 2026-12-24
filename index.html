@@ -1604,5 +1604,50 @@ function namesRender(){
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
+
+<style id="myhisab-mobile-fix">
+/* Compact, readable dashboard controls */
+.quick-group{padding:10px!important;gap:9px!important;margin:7px 0 14px!important}
+.quick-group-head{font-size:17px!important;margin:7px 3px 2px!important}
+.quick-group>button{
+ min-height:104px!important;height:104px!important;padding:9px 4px!important;
+ border-radius:20px!important;gap:7px!important;font-size:14px!important;
+ line-height:1.2!important;box-shadow:0 3px 9px #00141d55,inset 0 1px 3px #ffffff18!important
+}
+.quick-group>button svg{
+ width:42px!important;height:42px!important;padding:10px!important;
+ border-radius:13px!important;filter:none!important
+}
+@media(max-width:390px){
+ .quick-group{gap:7px!important;padding:8px!important}
+ .quick-group>button{height:96px!important;min-height:96px!important;font-size:13px!important;border-radius:17px!important;gap:6px!important}
+ .quick-group>button svg{width:38px!important;height:38px!important;padding:9px!important}
+}
+.hero-head{min-height:90px!important;align-items:flex-start!important}
+.who{align-items:center!important;gap:9px!important}
+.who img,.who .ph{width:58px!important;height:58px!important}
+.who b{font-size:19px!important;line-height:1.15!important;margin:0 0 6px!important;overflow-wrap:normal!important;white-space:normal!important}
+#peek{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ background:linear-gradient(145deg,#245a60,#123e48)!important;color:#f0fff9!important;
+ border:1px solid #8bd9ca66!important;padding:6px 12px!important;margin:0!important;
+ font-size:14px!important;border-radius:22px!important;box-shadow:0 3px 9px #00182066!important
+}
+.hero-actions{gap:6px!important}
+.hero-actions button{width:43px!important;height:43px!important;font-size:24px!important;border-radius:13px!important}
+#hBookName{color:#eafff7!important}
+.book-select{display:inline-flex!important;background:linear-gradient(145deg,#245a60,#123e48)!important;border:1px solid #8bd9ca55!important;padding:5px 10px!important}
+.book-select>div{background:transparent!important;border:0!important;padding:2px 4px!important;color:#eafff7!important}
+.book-select select{color:#eafff7!important}
+.book-action{font-size:12px!important;padding:6px 8px!important;min-height:32px!important}
+.mcard{margin-top:8px!important}
+@media(max-width:390px){
+ .hero-head{min-height:82px!important}
+ .who b{font-size:17px!important}
+ .who img,.who .ph{width:52px!important;height:52px!important}
+ .hero-actions button{width:39px!important;height:39px!important}
+}
+</style>
+
 </body>
 </html>
