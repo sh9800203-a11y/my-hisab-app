@@ -64,7 +64,7 @@ h3{margin:0 0 10px;font-size:18px}
 <section id="authPanel" class="auth-panel">
   <h2>My হিসাব</h2>
   <p class="muted" id="authMessage">হিসাব ব্যবহার করতে Google অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p>
-  <div id="googleButton"></div>
+  <div id="googleButton"></div><button type="button" id="guestEnter" class="outline" style="margin-top:8px;width:100%">ব্রাউজার দিয়ে ব্যবহার করুন (Guest)</button>
   <div id="signedIn" class="auth-user auth-hidden"><span id="accountName"></span><button id="signOut" class="outline">সাইন আউট</button></div>
   <p class="notice" style="margin-top:12px">আপনার হিসাব এই ফোনে থাকে। Drive সিঙ্ক চালু করলে আপনার Google Drive-এও থাকবে।</p>
 </section>
@@ -347,7 +347,7 @@ $('delCategory').onclick=()=>{
   p.transactions.forEach(x=>{if(x.category===cur)x.category='অন্যান্য'});
   persist();
 };
-$('addProfile').onclick=()=>{let name=prompt(tr('askProfile'));if(name&&name.trim()){let id='p'+Date.now();db.profiles.push({id,name:name.trim(),transactions:[]});db.active=id;persist()}};
+$('addProfile').onclick=()=>{let name=prompt(tr('askProfile'));if(!name||!name.trim())return;let kind=prompt('খাতের ধরন লিখুন: personal=নিজের, shop=দোকান, society=সমিতি, school=স্কুল, madrasa=মাদরাসা, custom=ইচ্ছামতো','personal')||'personal';kind=kind.trim().toLowerCase();if(!['personal','shop','society','school','madrasa','custom'].includes(kind))return alert('সঠিক ধরন লিখুন।');let id='p'+Date.now();db.profiles.push({id,name:name.trim(),kind,transactions:[],categories:['বাজার','খাবার','যাতায়াত','বেতন','বিল','অন্যান্য']});db.active=id;persist()};
 $('prevMonth').onclick=()=>{let d=monthDate();d.setMonth(d.getMonth()-1);shownMonth=monthKey(d);render()};
 $('nextMonth').onclick=()=>{let d=monthDate();d.setMonth(d.getMonth()+1);shownMonth=monthKey(d);render()};
 $('expenseType').onclick=()=>setType('expense');
@@ -399,7 +399,7 @@ function decodeGoogleCredential(token){
 function onGoogleCredential(response){
   const payload=decodeGoogleCredential(response.credential);
   if(!payload||!payload.sub||!payload.email){$('authMessage').textContent='Google অ্যাকাউন্টের তথ্য পড়া যায়নি। আবার চেষ্টা করুন।';return}
-  const user={sub:payload.sub,email:payload.email,name:payload.name||payload.email,picture:payload.picture||''};
+  const user={sub:payload.sub,email:payload.email,name:payload.name||payload.email,picture:payload.picture||'',idToken:response.credential};
   localStorage.setItem('myhisab_session',JSON.stringify(user));
   enterAccount(user);
   setTimeout(()=>window.driveLogin&&window.driveLogin(),0);
@@ -1045,7 +1045,7 @@ function namesRender(){
     $('bRestore').onclick=()=>{lay.hidden=[];persist()};
   }
   const bar=document.createElement('div');
-  bar.innerHTML='<div class="row" style="margin-top:4px"><div style="position:relative;display:inline-block;max-width:100%;background:#fff;border:1px solid #d0dad4;border-radius:14px;padding:5px 12px"><span id="hBookName" style="overflow-wrap:anywhere;font-weight:650"></span> ▾<select id="hBook" aria-label="খাতা" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></select></div></div><div id="newBook" class="row" style="margin-top:6px" hidden><input id="bookName" class="field" maxlength="60" style="margin:0" placeholder="খাতার নাম, যেমন দোকান"><button type="button" id="bookSave">তৈরি</button><button type="button" id="bookCancel" class="outline">✕</button></div>';
+  bar.innerHTML='<div class="row" style="margin-top:4px"><div style="position:relative;display:inline-block;max-width:100%;background:#fff;border:1px solid #d0dad4;border-radius:14px;padding:5px 12px"><span id="hBookName" style="overflow-wrap:anywhere;font-weight:650"></span> ▾<select id="hBook" aria-label="খাতা" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></select></div></div><div id="newBook" class="row" style="margin-top:6px;flex-wrap:wrap" hidden><input id="bookName" class="field" maxlength="60" style="margin:0;flex:1 1 100%" placeholder="খাতার নাম"><select id="bookKind" class="field" style="margin:0;flex:1 1 100%"><option value="personal">নিজের / ব্যক্তিগত</option><option value="shop">দোকান</option><option value="society">সমিতি</option><option value="school">স্কুল</option><option value="madrasa">মাদরাসা</option><option value="custom">ইচ্ছামতো / অন্যান্য</option></select><button type="button" id="bookSave">তৈরি</button><button type="button" id="bookCancel" class="outline">✕</button></div>';
   $('peek').before(bar);
   (function(){
     const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px;flex-wrap:wrap';
@@ -1064,15 +1064,17 @@ function namesRender(){
   $('bookCancel').onclick=()=>$('newBook').hidden=true;
   $('bookSave').onclick=()=>{
     const name=$('bookName').value.trim();if(!name)return;
+    const kind=$('bookKind').value;
     const found=db.profiles.find(p=>p.name.toLowerCase()===name.toLowerCase()),id=found?found.id:'p'+Date.now();
-    if(!found)db.profiles.push({id,name,transactions:[]});
+    if(!found)db.profiles.push({id,name,kind,transactions:[],categories:['বাজার','খাবার','যাতায়াত','বেতন','বিল','অন্যান্য']});
+    else if(!found.kind)found.kind=kind;
     $('bookName').value='';$('newBook').hidden=true;openBook(id);
   };
   const oldRender=render;
   render=function(){
     oldRender();drawButtons();
     $('hBook').replaceChildren(...[...db.profiles,{id:'+',name:'＋ নতুন খাতা'}].map(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;return o}));
-    $('hBook').value=db.active;$('hBookName').textContent=active().name;
+    $('hBook').value=db.active;$('hBookName').textContent=active().name+' · '+({personal:'ব্যক্তিগত',shop:'দোকান',society:'সমিতি',school:'স্কুল',madrasa:'মাদরাসা',custom:'অন্যান্য'}[active().kind||'personal']);
     const hide=localStorage.getItem('myhisab_hide'),tx=active().transactions;
     const m=tx.filter(x=>x.currency==='BDT'&&(x.date||'').slice(0,7)===shownMonth);
     const sum=t=>m.filter(x=>x.type===t).reduce((s,x)=>s+Number(x.amount),0);
@@ -1335,9 +1337,9 @@ function namesRender(){
  renderNotif();
  $('notifEnable').onclick=async()=>{if(!('Notification'in window)){renderNotif();return}try{await Notification.requestPermission()}catch(e){}renderNotif();checkNotifications()};
  const sentMap=()=>{try{return JSON.parse(localStorage.getItem('notifLastSent')||'{}')}catch(e){return {}}};
- async function sendNotice(key,title,body,page){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let map=sentMap(),day=localDate(new Date());if(map[key]===day)return;map[key]=day;localStorage.setItem('notifLastSent',JSON.stringify(map));let payload={title,body,page};try{let reg=await navigator.serviceWorker?.ready;if(reg&&reg.active){reg.active.postMessage({type:'MYHISAB_NOTIFICATION',...payload})}else{let n=new Notification(title,{body,tag:key});n.onclick=()=>{window.focus();window.goPage(page);n.close()}}}catch(e){try{new Notification(title,{body})}catch(_){}}}
+ async function sendNotice(key,title,body,page){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let map=sentMap(),day=localDate(new Date());if(map[key]===day)return;map[key]=day;localStorage.setItem('notifLastSent',JSON.stringify(map));let payload={title,body,page};try{let reg=await navigator.serviceWorker?.ready;if(reg&&reg.active){reg.active.postMessage({type:'SHOW_NOTIFICATION',...payload})}else{let n=new Notification(title,{body,tag:key});n.onclick=()=>{window.focus();window.goPage(page);n.close()}}}catch(e){try{new Notification(title,{body})}catch(_){}}}
  function checkNotifications(){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let today=localDate(new Date()),month=today.slice(0,7);if(db.notifSettings.bills)profileData('bills').forEach(b=>{let day=Math.min(Number(b.dueDay)||1,new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()),due=month+'-'+String(day).padStart(2,'0');if(due<=today&&!billPaid(b,month))sendNotice('bill_'+b.id+'_'+month,'বিলের রিমাইন্ডার',b.name+' · '+money(b.amount)+' এখনো দেওয়া হয়নি','bills')});if(db.notifSettings.installments)profileData('installments').forEach(x=>{let n=installmentNumber(x,today);if(n>0&&n<=x.months){let m=month;if(!(x.paidMonths||[]).some(v=>v.month===m&&Number(v.amount)>=Math.min(x.monthlyAmount,x.totalAmount))){let due=installmentDue(x,n);if(due<=today)sendNotice('ins_'+x.id+'_'+m,'কিস্তির রিমাইন্ডার',x.name+' · কিস্তি '+n+' · '+money(x.monthlyAmount),'installments')}}});if(db.notifSettings.goals)profileData('goals').forEach(g=>{let days=Math.ceil((new Date(g.deadline+'T23:59:59')-new Date(today+'T00:00:00'))/86400000);let bal=goalBalance(g);if(days<=3&&days>=0&&bal<g.target)sendNotice('goal_'+g.id+'_'+today,'লক্ষ্যের ডেডলাইন',g.name+' পূরণে '+days+' দিন বাকি','goals');if(days<0&&bal<g.target)sendNotice('goalover_'+g.id+'_'+today,'লক্ষ্যের সময় পার',g.name+' এখনো পূরণ হয়নি','goals')});if(db.notifSettings.budget){let budget=Number(db.budgets[active().id+'_'+month]||0),spent=active().transactions.filter(x=>x.currency==='BDT'&&x.type==='expense'&&x.date.slice(0,7)===month).reduce((s,x)=>s+Number(x.amount),0);if(budget&&spent>budget)sendNotice('budget_'+active().id+'_'+month,'বাজেট সীমা অতিক্রম', 'এই মাসের খরচ '+money(spent)+' · বাজেট '+money(budget),'home')}}
- if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MYHISAB_OPEN_PAGE'&&e.data.page)window.goPage(e.data.page)});
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='notif-click'&&e.data.page)window.goPage(e.data.page)});
  // Calculate installments and goal balances
  function installmentNumber(x,ymd){let start=new Date(x.startDate+'T12:00:00'),now=new Date(ymd+'T12:00:00');return Math.max(0,(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1)}
  function installmentDue(x,n){let start=new Date(x.startDate+'T12:00:00'),day=start.getDate(),first=new Date(start.getFullYear(),start.getMonth()+n-1,1,12);first.setDate(Math.min(day,new Date(first.getFullYear(),first.getMonth()+1,0).getDate()));return localDate(first)}
@@ -1357,6 +1359,148 @@ function namesRender(){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNotifications()});setInterval(checkNotifications,30*60*1000);window.addEventListener('load',checkNotifications);checkNotifications();
  // Make notification deep-link messages focus the relevant PWA page.
  window.addEventListener('focus',checkNotifications);
+})();
+
+
+/* My হিসাব: guest access, book types, home button groups, notification bell and admin bridge */
+(function(){
+ const $=id=>document.getElementById(id), main=document.querySelector('main.app');
+ if(!main)return;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ // Guest access is device-local; it never pretends to be a signed-in Google account.
+ function enterGuest(){
+   googleUser=null;localStorage.setItem('myhisab_guest','1');
+   $('authMessage').textContent='Guest মোডে ব্যবহার করছেন — তথ্য এই ব্রাউজারে থাকবে।';
+   $('googleButton').classList.remove('auth-hidden');$('signedIn').classList.add('auth-hidden');
+   main.classList.remove('auth-hidden');render();
+ }
+ $('guestEnter')?.addEventListener('click',enterGuest);
+ try{
+   const sess=JSON.parse(localStorage.getItem('myhisab_session')||'null');
+   if(sess&&sess.sub){enterAccount(sess)}
+   else if(localStorage.getItem('myhisab_guest')==='1')enterGuest();
+ }catch(e){localStorage.removeItem('myhisab_session')}
+ const oldSignOut=$('signOut')?.onclick;
+ $('signOut')?.addEventListener('click',()=>{localStorage.removeItem('myhisab_guest')});
+ // Guest and Google sessions both retain the current local DB on refresh.
+ // Book type-specific dashboard section.
+ let typePanel=document.createElement('section');typePanel.className='panel';typePanel.id='bookTypePanel';
+ const more=main.querySelector('[data-page="more"]');
+ if(more)more.insertBefore(typePanel,more.firstChild);
+ function renderBookType(){
+   if(!typePanel)return;
+   const p=active(),kind=p.kind||'personal';
+   const info={
+    personal:['ব্যক্তিগত খাতা','নিজের আয়-ব্যয়, সঞ্চয়, ধার-দেনা ও দৈনন্দিন হিসাব।'],
+    shop:['দোকানের খাতা','দোকানের বিক্রি, কেনাকাটা, বাকি, পাওনা ও দৈনিক হিসাব এই খাতায় আলাদা রাখুন।'],
+    society:['সমিতির খাতা','সদস্য, জমা, কিস্তি, ঋণ ও আদায়ের হিসাব এই খাতায় আলাদা রাখুন।'],
+    school:['স্কুলের খাতা','শিক্ষার্থী, ফি, বেতন, খরচ ও আদায়ের হিসাব এই খাতায় আলাদা রাখুন।'],
+    madrasa:['মাদরাসার খাতা','ছাত্র, মাসিক বেতন, অনুদান, খরচ ও আদায়ের হিসাব এই খাতায় আলাদা রাখুন।'],
+    custom:['নিজস্ব ধরনের খাতা','আপনার প্রয়োজন অনুযায়ী এই খাতার নাম ও খাতসমূহ সাজিয়ে নিন।']
+   }[kind]||['ব্যক্তিগত খাতা','নিজের হিসাব রাখুন।'];
+   const tools={shop:[['বিক্রি এন্ট্রি','income'],['কেনাকাটা','expense'],['বাকি / পাওনা','debt'],['রিপোর্ট','report']],society:[['সদস্যের জমা','income'],['ঋণ বিতরণ','debt'],['কিস্তি ট্র্যাকার','installments'],['আদায় রিপোর্ট','report']],school:[['ফি আদায়','income'],['স্কুল খরচ','expense'],['বকেয়া ফি','debt'],['রিপোর্ট','report']],madrasa:[['বেতন / ফি আদায়','income'],['মাদরাসা খরচ','expense'],['বকেয়া হিসাব','debt'],['রিপোর্ট','report']],personal:[['আয়','income'],['খরচ','expense'],['ধার-দেনা','debt'],['রিপোর্ট','report']],custom:[['আয়','income'],['খরচ','expense'],['ধার-দেনা','debt'],['রিপোর্ট','report']]}[kind]||[];
+   typePanel.innerHTML='<h3>'+info[0]+'</h3><p class="muted">'+info[1]+'</p><div class="row" style="flex-wrap:wrap" id="bookTypeTools"></div><div class="row" style="flex-wrap:wrap;margin-top:8px"><button type="button" class="outline tiny" id="changeBookKind">খাতার ধরন পরিবর্তন</button><span class="muted">এই খাতার তথ্য অন্য খাতা থেকে আলাদা</span></div>';
+   tools.forEach(([label,page])=>{const b=document.createElement('button');b.type='button';b.className='outline tiny';b.textContent=label;b.onclick=()=>{if(page==='income'||page==='expense'){resetForm();setType(page);window.goPage('add',page)}else window.goPage(page)};$('bookTypeTools').append(b)});
+   $('changeBookKind').onclick=()=>{
+     const v=prompt('খাতার ধরন লিখুন:\npersonal = নিজের\nshop = দোকান\nsociety = সমিতি\nschool = স্কুল\nmadrasa = মাদরাসা\ncustom = ইচ্ছামতো',kind);
+     if(!v)return;const k=v.trim().toLowerCase();
+     if(!['personal','shop','society','school','madrasa','custom'].includes(k))return alert('সঠিক ধরন লিখুন।');
+     p.kind=k;persist();
+   };
+ }
+ const oldRender=render;render=function(){oldRender();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+money(sum(pay))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+money(sum(recv))+'</b></span></div>';};
+ // Home buttons are grouped by purpose; all original action buttons remain in place.
+ const quick=document.querySelector('.quick');
+ const baseGroups=[
+   {id:'daily',name:'দৈনন্দিন হিসাব',keys:['income','expense','transfer','debt','history','report']},
+   {id:'service',name:'বিশেষ হিসাব ও সেবা',keys:['zakat','ai','bills','installments','goals','mfs']},
+   {id:'other',name:'অন্যান্য',keys:['names']}
+ ];
+ const groupStore=()=>db.quickButtonGroups||(db.quickButtonGroups={});
+ const categoryStore=()=>db.quickCategories||(db.quickCategories=baseGroups.map(x=>({id:x.id,name:x.name})));
+ function renderButtonGroups(){
+   if(!quick)return;
+   const all=[...quick.querySelectorAll('button[data-do],button[data-own]')];
+   const groups=categoryStore(),map=groupStore();
+   // Move each button into a category wrapper while preserving its click handler.
+   quick.querySelectorAll('.quick-group').forEach(n=>n.remove());
+   const buttons=all.filter(b=>b.isConnected);
+   groups.forEach(g=>{
+     const section=document.createElement('div');section.className='quick-group';section.dataset.group=g.id;
+     section.style.cssText='grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px';
+     const head=document.createElement('div');head.className='quick-group-head';head.style.cssText='grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin:10px 2px 2px;font-weight:750;font-size:16px';
+     const title=document.createElement('span');title.textContent=g.name;head.append(title);
+     const edit=document.createElement('button');edit.type='button';edit.className='outline tiny';edit.textContent='✎';edit.onclick=()=>{const n=prompt('ক্যাটাগরির নাম:',g.name);if(n&&n.trim()){g.name=n.trim();persist()}};
+     head.append(edit);section.append(head);
+     buttons.forEach(b=>{
+       const key=b.dataset.do||b.dataset.own;
+       const target=map[key]||((baseGroups.find(z=>z.keys.includes(key))||{}).id)||'daily';
+       if(target===g.id)section.append(b);
+     });
+     quick.append(section);
+   });
+   // Keep utility/manage button at the bottom.
+   const manage=quick.querySelector('button[data-add]');
+   if(manage){manage.style.gridColumn='1/-1';quick.append(manage)}
+   const styles=document.getElementById('quickGroupStyle')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'quickGroupStyle'}));
+   styles.textContent='.debt-summary{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}.debt-summary b{display:block;color:#fff;font-size:16px}.quick-group>button{width:100%;min-height:92px;border-radius:20px!important;padding:12px 5px!important;font-size:13px!important;box-shadow:0 3px 10px #12342a12}.quick-group>button:nth-of-type(4n+1){background:#e4f7ed!important;color:#087b4b!important}.quick-group>button:nth-of-type(4n+2){background:#fde9ee!important;color:#c72d55!important}.quick-group>button:nth-of-type(4n+3){background:#e4f1ff!important;color:#1677c8!important}.quick-group>button:nth-of-type(4n){background:#f0e8ff!important;color:#7544bd!important}.quick-group-head button{padding:4px 9px!important}';
+ }
+ // Button category manager added under More. Category names and button placement are editable.
+ const catPanel=document.createElement('section');catPanel.className='panel';catPanel.innerHTML='<h3>হোমের বোতাম ও ক্যাটাগরি সাজান</h3><p class="muted">যে বোতাম সরাতে চান, তার পাশে ক্যাটাগরি বেছে সংরক্ষণ করুন। ক্যাটাগরির নামও বদলানো যাবে।</p><div id="buttonCategoryManager"></div><div class="row" style="margin-top:8px"><input id="newButtonCategory" class="field" placeholder="নতুন ক্যাটাগরির নাম"><button id="addButtonCategory" type="button">＋ যোগ</button></div>';
+ if(more)more.append(catPanel);
+ function renderButtonManager(){
+   const box=$('buttonCategoryManager');if(!box)return;
+   const groups=categoryStore(),map=groupStore(),buttons=[...document.querySelectorAll('.quick button[data-do],.quick button[data-own]')];
+   box.innerHTML='';
+   buttons.forEach(b=>{
+     const key=b.dataset.do||b.dataset.own,label=(b.textContent||'বোতাম').trim(),sel=document.createElement('select');sel.className='field';sel.style.margin='4px 0';
+     groups.forEach(g=>{const o=document.createElement('option');o.value=g.id;o.textContent=g.name;sel.append(o)});
+     sel.value=map[key]||((baseGroups.find(z=>z.keys.includes(key))||{}).id)||'daily';
+     const row=document.createElement('div');row.className='row';row.style.gap='8px';const name=document.createElement('span');name.style.flex='1';name.textContent=label;row.append(name,sel);
+     sel.onchange=()=>{map[key]=sel.value;persist()};box.append(row);
+   });
+   groups.forEach(g=>{if(!baseGroups.some(x=>x.id===g.id)){const row=document.createElement('div');row.className='row';const n=document.createElement('b');n.textContent=g.name;const del=document.createElement('button');del.className='danger tiny';del.textContent='মুছুন';del.onclick=()=>{if(buttons.some(b=>(map[b.dataset.do||b.dataset.own]||'')===g.id))return alert('আগে এই ক্যাটাগরির বোতাম অন্য ক্যাটাগরিতে সরান।');db.quickCategories=groups.filter(x=>x.id!==g.id);persist()};row.append(n,del);box.append(row)}});
+ }
+ $('addButtonCategory')?.addEventListener('click',()=>{const n=$('newButtonCategory').value.trim();if(!n)return;const groups=categoryStore();groups.push({id:'grp'+Date.now(),name:n});$('newButtonCategory').value='';persist()});
+ // Notifications bell in the upper-right corner.
+ const hero=document.querySelector('.hero');
+ if(hero&&!$('noticeBell')){
+   const bell=document.createElement('button');bell.id='noticeBell';bell.type='button';bell.setAttribute('aria-label','নোটিফিকেশন');bell.innerHTML='🔔<span id="noticeCount">!</span>';
+   bell.style.cssText='position:absolute;right:64px;top:18px;border:0;border-radius:50%;width:44px;height:44px;background:#ffffffdd;font-size:23px;box-shadow:0 2px 8px #1234';
+   hero.append(bell);bell.onclick=()=>{window.goPage('more');setTimeout(()=>document.getElementById('notifPanel')?.scrollIntoView({behavior:'smooth'}),80)};
+ }
+ // Admin features require an Apps Script Web App endpoint that validates the signed-in Google identity.
+ const adminPanel=document.createElement('section');adminPanel.className='panel';adminPanel.id='adminPanel';
+ adminPanel.innerHTML='<h3>অ্যাডমিন প্যানেল</h3><p class="muted">Apps Script Web App URL দিন। সার্ভার অনুমোদন করলে ব্যবহারকারী সংখ্যা ও অ্যাডমিন সুবিধা দেখাবে।</p><input id="gasEndpoint" class="field" placeholder="Apps Script Web App URL"><div class="row"><button id="gasSave" type="button">URL সংরক্ষণ</button><button id="gasRefresh" class="outline" type="button">তথ্য দেখুন</button></div><div id="adminStatus" class="muted"></div><div id="adminStats"></div>';
+ if(more)more.append(adminPanel);
+ let adminRole=false;
+ const endpoint=()=>localStorage.getItem('myhisab_gas_endpoint')||'';
+ $('gasEndpoint').value=endpoint();
+ async function updateAdminView(){
+   const aiButton=quick?.querySelector('[data-do="ai"]');
+   if(aiButton)aiButton.hidden=!adminRole;
+   const aiPanel=document.getElementById('aiPanel');if(aiPanel)aiPanel.hidden=!adminRole;
+   adminPanel.hidden=!adminRole;
+   if(adminRole){$('adminStatus').textContent='অ্যাডমিন হিসেবে অনুমোদিত';}
+ }
+ async function loadAdmin(){
+   const url=endpoint();if(!url){adminRole=false;updateAdminView();return}
+   try{
+     if(!googleUser?.idToken){adminRole=false;$('adminStatus').textContent='অ্যাডমিন সুবিধার জন্য Google সাইন-ইন দরকার।';updateAdminView();return}
+     const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'me',idToken:googleUser.idToken}),cache:'no-store'});
+     const data=await res.json();adminRole=data.role==='admin';
+     if(adminRole){$('adminStats').textContent='মোট ব্যবহারকারী: '+(data.totalUsers??'তথ্য নেই');$('adminStatus').textContent='সার্ভার দ্বারা অনুমোদিত অ্যাডমিন';}
+     else $('adminStatus').textContent='এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';
+   }catch(e){adminRole=false;$('adminStatus').textContent='Apps Script সংযোগ হয়নি। URL ও deployment পরীক্ষা করুন।'}
+   updateAdminView();
+ }
+ $('gasSave')?.addEventListener('click',()=>{const u=$('gasEndpoint').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(u))return alert('সঠিক Apps Script Web App /exec URL দিন।');localStorage.setItem('myhisab_gas_endpoint',u);loadAdmin()});
+ $('gasRefresh')?.addEventListener('click',loadAdmin);
+ // Admin-only AI: do not expose AI controls unless server confirms the role.
+ loadAdmin();
+ // Category manager render hooks.
+ const priorRender=render;render=function(){priorRender();renderButtonManager();};
+ renderButtonManager();renderBookType();
 })();
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
