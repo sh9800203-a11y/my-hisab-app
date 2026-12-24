@@ -51,6 +51,23 @@ self.addEventListener("fetch", (event) => {
       )
   );
 });
+self.addEventListener("message", (event) => {
+  const data = event.data;
+
+  if (!data || data.type !== "SHOW_NOTIFICATION") return;
+
+  event.waitUntil(
+    self.registration.showNotification(data.title || "My হিসাব", {
+      body: data.body || "",
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      data: {
+        page: data.page || "home"
+      }
+    })
+  );
+});
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const page = e.notification.data?.page;
