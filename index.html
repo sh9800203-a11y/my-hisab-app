@@ -997,7 +997,7 @@ function namesRender(){
   const box=id=>$(id).closest('section');
   const make=(cls,html)=>{const n=document.createElement('section');n.className=cls;n.innerHTML=html;return n};
   const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report'],['zakat','যাকাত','zakat'],['ai','AI','ai'],['names','নামে হিসাব','names']];
-  const hero=make('hero',scene+'<div class="hero-head"><div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">আমার হিসাব ▾</button></div></div><div class="hero-actions"><button type="button" id="noticeBell" aria-label="নোটিফিকেশন">🔔<i id="noticeCount">3</i></button><button type="button" id="heroMenu" aria-label="মেনু">☰</button></div></div><div class="mcard"><div class="balance-layout"><div class="wallet-art" aria-hidden="true">👛<span>🪙</span></div><div class="balance-main"><div class="balance-caption">এই মাসে হাতে আছে</div><b id="hBalance">৳ ০</b></div><div class="balance-divider"></div><div class="mcols"><div><span class="sum-icon inc">↑</span> আয়<b id="hInc"></b></div><div><span class="sum-icon exp">↓</span> খরচ<b id="hExp"></b></div></div></div><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div></div><div class="debt-strip" id="hCarry"><div class="debt-summary"><span>দেনা (০)<b>৳ ০</b></span><span>পাওনা (০)<b>৳ ০</b></span></div></div>');
+  const hero=make('hero',scene+'<div class="hero-head"><div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">আমার হিসাব ▾</button></div></div><div class="hero-actions"><button type="button" id="noticeBell" aria-label="নোটিফিকেশন">🔔<i id="noticeCount" hidden></i></button><button type="button" id="heroMenu" aria-label="মেনু">☰</button></div></div><div class="mcard"><div class="balance-layout"><div class="mcols"><div class=""><span>মোট আয়</span><b id="hInc"></b></div><div class="neg"><span>মোট ব্যয়</span><b id="hExp"></b></div><div class=""><span>এ মাসে অবশিষ্ট</span><b id="hRest"></b></div><div class=""><span>গত মাসের জের</span><b id="hPrevBal"></b></div></div><div class="mline" id="hDebtRow"><span>ধার-দেনার লেনদেন</span><b id="hDebtFlow"></b></div><div class="mline total"><span>গত মাসসহ মোট আছে</span><b id="hBalance">৳ ০</b></div></div><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div></div><div class="debt-strip" id="hCarry"><div class="debt-summary"><span>দেনা (০)<b>৳ ০</b></span><span>পাওনা (০)<b>৳ ০</b></span></div></div>');
   const avg=make('panel avg','<div><span class="muted">দৈনিক গড় খরচ</span><b id="hAvg"></b></div><button type="button" id="hBudget">মাসিক বাজেট →</button>');
   const actions=make('quick',quick.map(([a,t,i])=>'<button type="button" data-do="'+a+'">'+ico(I[i])+t+'</button>').join(''));
   const recent=make('','<div class="rhead"><h3>সাম্প্রতিক এন্ট্রি</h3><button type="button" id="hAll">সব দেখুন →</button></div><div class="panel" id="recent"></div>');
@@ -1140,7 +1140,13 @@ function namesRender(){
     const net=l=>l.filter(x=>x.currency==='BDT').reduce((s,x)=>s+(x.type==='income'?1:-1)*Number(x.amount),0);
     const before=net(tx.filter(x=>(x.date||'').slice(0,7)<shownMonth));
     const actualWalletTotal=Object.values(walletSums()).reduce((a,b)=>a+Number(b||0),0);
-    const hb=$('hBalance');if(hb)hb.textContent=hide?'৳ ••••':money(actualWalletTotal);
+    const flows=(db.debts||[]).filter(inBook).flatMap(x=>{const k=x.type==='pay'?1:x.type==='receive'?-1:0;return [{date:x.date,v:k*Number(x.amount||0)},...(x.payments||[]).map(q=>({date:q.date,v:-k*Number(q.amount||0)}))]});
+    const flowSum=f=>flows.filter(q=>f((q.date||'').slice(0,7))).reduce((n,q)=>n+q.v,0);
+    const debtFlow=flowSum(k=>k===shownMonth),prevBal=before+flowSum(k=>k<shownMonth),rest=sum('income')-sum('expense');
+    const show=v=>hide?'৳ ••••':money(Math.round(v*100)/100);
+    $('hRest').textContent=show(rest);$('hPrevBal').textContent=show(prevBal);
+    $('hDebtFlow').textContent=show(debtFlow);$('hDebtRow').hidden=!debtFlow;
+    const hb=$('hBalance');if(hb)hb.textContent=show(prevBal+rest+debtFlow);
     $('hInc').textContent=hide?'৳ ••••':money(sum('income'));
     $('hExp').textContent=hide?'৳ ••••':money(sum('expense'));
     $('hAvg').textContent=hide?'৳ ••••':money(Math.round(sum('expense')/days))+' প্রতিদিন';
@@ -1343,7 +1349,7 @@ function namesRender(){
  pages.installments=panel('installments','কিস্তি ও ঋণ ট্র্যাকার');
  pages.goals=panel('goals','লক্ষ্য ভিত্তিক সঞ্চয়');
  pages.mfs=panel('mfs','MFS চার্জ ট্র্যাকার');
- const moreNotif=el('section',{class:'panel',id:'notifPanel'} ,'<h3>নোটিফিকেশন সেটিংস</h3><div id="notifPermission" class="muted"></div><button id="notifEnable">নোটিফিকেশন চালু করুন</button><div id="notifOptions" style="margin-top:10px"></div><div class="notice" style="margin-top:8px">ব্রাউজারে নোটিফিকেশন অনুমতি বন্ধ থাকলে নোটিফিকেশন পাঠানো যাবে না।</div>');
+ const moreNotif=el('section',{class:'panel',id:'notifPanel'} ,'<h3>নোটিফিকেশন সেটিংস</h3><div id="notifList" class="muted"></div><div id="notifPermission" class="muted"></div><button id="notifEnable">নোটিফিকেশন চালু করুন</button><div id="notifOptions" style="margin-top:10px"></div><div class="notice" style="margin-top:8px">ব্রাউজারে নোটিফিকেশন অনুমতি বন্ধ থাকলে নোটিফিকেশন পাঠানো যাবে না।</div>');
  const moreBox=document.querySelector('[data-page="more"]'); if(moreBox)moreBox.append(moreNotif);
  const mk=(tag,attrs={},text='')=>el(tag,attrs,text);
  const esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
@@ -1393,8 +1399,11 @@ function namesRender(){
  renderNotif();
  $('notifEnable').onclick=async()=>{if(!('Notification'in window)){renderNotif();return}try{await Notification.requestPermission()}catch(e){}renderNotif();checkNotifications()};
  const sentMap=()=>{try{return JSON.parse(localStorage.getItem('notifLastSent')||'{}')}catch(e){return {}}};
- async function sendNotice(key,title,body,page){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let map=sentMap(),day=localDate(new Date());if(map[key]===day)return;map[key]=day;localStorage.setItem('notifLastSent',JSON.stringify(map));let payload={title,body,page};try{let reg=await navigator.serviceWorker?.ready;if(reg&&reg.active){reg.active.postMessage({type:'SHOW_NOTIFICATION',...payload})}else{let n=new Notification(title,{body,tag:key});n.onclick=()=>{window.focus();window.goPage(page);n.close()}}}catch(e){try{new Notification(title,{body})}catch(_){}}}
- function checkNotifications(){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let today=localDate(new Date()),month=today.slice(0,7);if(db.notifSettings.bills)profileData('bills').forEach(b=>{let day=Math.min(Number(b.dueDay)||1,new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()),due=month+'-'+String(day).padStart(2,'0');if(due<=today&&!billPaid(b,month))sendNotice('bill_'+b.id+'_'+month,'বিলের রিমাইন্ডার',b.name+' · '+money(b.amount)+' এখনো দেওয়া হয়নি','bills')});if(db.notifSettings.installments)profileData('installments').forEach(x=>{let n=installmentNumber(x,today);if(n>0&&n<=x.months){let m=month;if(!(x.paidMonths||[]).some(v=>v.month===m&&Number(v.amount)>=Math.min(x.monthlyAmount,x.totalAmount))){let due=installmentDue(x,n);if(due<=today)sendNotice('ins_'+x.id+'_'+m,'কিস্তির রিমাইন্ডার',x.name+' · কিস্তি '+n+' · '+money(x.monthlyAmount),'installments')}}});if(db.notifSettings.goals)profileData('goals').forEach(g=>{let days=Math.ceil((new Date(g.deadline+'T23:59:59')-new Date(today+'T00:00:00'))/86400000);let bal=goalBalance(g);if(days<=3&&days>=0&&bal<g.target)sendNotice('goal_'+g.id+'_'+today,'লক্ষ্যের ডেডলাইন',g.name+' পূরণে '+days+' দিন বাকি','goals');if(days<0&&bal<g.target)sendNotice('goalover_'+g.id+'_'+today,'লক্ষ্যের সময় পার',g.name+' এখনো পূরণ হয়নি','goals')});if(db.notifSettings.budget){let budget=Number(db.budgets[active().id+'_'+month]||0),spent=active().transactions.filter(x=>x.currency==='BDT'&&x.type==='expense'&&x.date.slice(0,7)===month).reduce((s,x)=>s+Number(x.amount),0);if(budget&&spent>budget)sendNotice('budget_'+active().id+'_'+month,'বাজেট সীমা অতিক্রম', 'এই মাসের খরচ '+money(spent)+' · বাজেট '+money(budget),'home')}}
+ let pending=[];
+ async function sendNotice(key,title,body,page){pending.push({title,body,page});if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let map=sentMap(),day=localDate(new Date());if(map[key]===day)return;map[key]=day;localStorage.setItem('notifLastSent',JSON.stringify(map));let payload={title,body,page};try{let reg=await navigator.serviceWorker?.ready;if(reg&&reg.active){reg.active.postMessage({type:'SHOW_NOTIFICATION',...payload})}else{let n=new Notification(title,{body,tag:key});n.onclick=()=>{window.focus();window.goPage(page);n.close()}}}catch(e){try{new Notification(title,{body})}catch(_){}}}
+ function checkNotifications(){pending=[];let today=localDate(new Date()),month=today.slice(0,7);if(db.notifSettings.bills)profileData('bills').forEach(b=>{let day=Math.min(Number(b.dueDay)||1,new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()),due=month+'-'+String(day).padStart(2,'0');if(due<=today&&!billPaid(b,month))sendNotice('bill_'+b.id+'_'+month,'বিলের রিমাইন্ডার',b.name+' · '+money(b.amount)+' এখনো দেওয়া হয়নি','bills')});if(db.notifSettings.installments)profileData('installments').forEach(x=>{let n=installmentNumber(x,today);if(n>0&&n<=x.months){let m=month;if(!(x.paidMonths||[]).some(v=>v.month===m&&Number(v.amount)>=Math.min(x.monthlyAmount,x.totalAmount))){let due=installmentDue(x,n);if(due<=today)sendNotice('ins_'+x.id+'_'+m,'কিস্তির রিমাইন্ডার',x.name+' · কিস্তি '+n+' · '+money(x.monthlyAmount),'installments')}}});if(db.notifSettings.goals)profileData('goals').forEach(g=>{let days=Math.ceil((new Date(g.deadline+'T23:59:59')-new Date(today+'T00:00:00'))/86400000);let bal=goalBalance(g);if(days<=3&&days>=0&&bal<g.target)sendNotice('goal_'+g.id+'_'+today,'লক্ষ্যের ডেডলাইন',g.name+' পূরণে '+days+' দিন বাকি','goals');if(days<0&&bal<g.target)sendNotice('goalover_'+g.id+'_'+today,'লক্ষ্যের সময় পার',g.name+' এখনো পূরণ হয়নি','goals')});if(db.notifSettings.budget){let budget=Number(db.budgets[active().id+'_'+month]||0),spent=active().transactions.filter(x=>x.currency==='BDT'&&x.type==='expense'&&x.date.slice(0,7)===month).reduce((s,x)=>s+Number(x.amount),0);if(budget&&spent>budget)sendNotice('budget_'+active().id+'_'+month,'বাজেট সীমা অতিক্রম', 'এই মাসের খরচ '+money(spent)+' · বাজেট '+money(budget),'home')}showBell()}
+ function showBell(){const list=db.notifSettings.enabled?pending:[],c=$('noticeCount');if(c){c.hidden=!list.length;c.textContent=list.length.toLocaleString('bn-BD')}const box=$('notifList');if(!box)return;box.textContent=list.length?'':'কোনো নতুন নোটিফিকেশন নেই।';list.forEach(n=>{const b=document.createElement('button');b.type='button';b.className='outline notif-item';b.textContent=n.title+': '+n.body;b.onclick=()=>window.goPage(n.page);box.append(b)})}
+ window.refreshBell=()=>{try{checkNotifications()}catch(e){console.warn(e)}};setTimeout(window.refreshBell,0);
  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='notif-click'&&e.data.page)window.goPage(e.data.page)});
  // Calculate installments and goal balances
  function installmentNumber(x,ymd){let start=new Date(x.startDate+'T12:00:00'),now=new Date(ymd+'T12:00:00');return Math.max(0,(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1)}
@@ -1464,7 +1473,7 @@ function namesRender(){
      p.kind=k;persist();
    };
  }
- const oldRender=render;render=function(){oldRender();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+money(sum(pay))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+money(sum(recv))+'</b></span></div>';};
+ const oldRender=render;render=function(){oldRender();window.refreshBell?.();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+money(sum(pay))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+money(sum(recv))+'</b></span></div>';};
  // Home buttons are grouped by purpose; all original action buttons remain in place.
  const quick=document.querySelector('.quick');
  const baseGroups=[
@@ -1579,7 +1588,7 @@ function namesRender(){
    const aiButton=quick?.querySelector('[data-do="ai"]');
    if(aiButton)aiButton.hidden=!adminRole;
    const aiPanel=document.getElementById('aiPanel');if(aiPanel)aiPanel.hidden=!adminRole;
-   adminPanel.hidden=!adminRole;
+   adminPanel.hidden=false;if(!adminRole)$('adminStats').textContent='';
    if(adminRole){$('adminStatus').textContent='অ্যাডমিন হিসেবে অনুমোদিত';}
  }
  async function loadAdmin(){
@@ -1647,6 +1656,21 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
  .who img,.who .ph{width:52px!important;height:52px!important}
  .hero-actions button{width:39px!important;height:39px!important}
 }
+#noticeCount[hidden]{display:none!important}
+.notif-item{display:block;width:100%;margin:6px 0;text-align:left}
+.mcard{padding:10px!important;border-radius:22px!important;background:linear-gradient(160deg,#13806a,#07493f)!important;box-shadow:inset 0 1px 0 #ffffff55,0 6px 0 #04302a,0 12px 20px #00182055!important}
+.mcard .balance-layout{display:block!important;min-height:0!important;text-align:center}
+.mcard .balance-caption{font-size:14px!important}
+.mcard .balance-main>b{font-size:clamp(28px,9vw,40px)!important;line-height:1.2!important}
+.mcard .mcols{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin:6px 0 4px!important}
+.mcard .mcols>div{margin:0!important;padding:7px 6px!important;border-radius:14px!important;background:linear-gradient(#ffffff,#dff3ea)!important;color:#12463c!important;box-shadow:0 4px 0 #9cc8b8!important;font-size:13px!important}
+.mcard .mcols b{display:block!important;font-size:clamp(16px,5vw,22px)!important;color:#0b5d49!important;text-shadow:none!important;margin:0!important}
+.mcard .mline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;font-size:13px;color:#eafff7}
+.mcard .mline[hidden]{display:none}
+.mcard .mline.total{border-top:1px solid #ffffff55;font-size:15px;font-weight:700}
+.mcard .mline.total b{font-size:clamp(22px,7vw,30px);color:#ffe99c}
+.mcard .mcols>div.neg b{color:#b4232f!important}
+.mcard .mhead{margin-top:6px!important}
 </style>
 
 </body>
