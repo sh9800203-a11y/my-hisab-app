@@ -997,7 +997,7 @@ function namesRender(){
   const box=id=>$(id).closest('section');
   const make=(cls,html)=>{const n=document.createElement('section');n.className=cls;n.innerHTML=html;return n};
   const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report'],['zakat','যাকাত','zakat'],['ai','AI','ai'],['names','নামে হিসাব','names']];
-  const hero=make('hero',scene+'<div class="hero-head"><div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">আমার হিসাব ▾</button></div></div><div class="hero-actions"><button type="button" id="noticeBell" aria-label="নোটিফিকেশন">🔔<i id="noticeCount" hidden></i></button><button type="button" id="heroMenu" aria-label="মেনু">☰</button></div></div><div class="mcard"><div class="balance-layout"><div class="mcols"><div class=""><span>মোট আয়</span><b id="hInc"></b></div><div class="neg"><span>মোট ব্যয়</span><b id="hExp"></b></div><div class=""><span>এ মাসে অবশিষ্ট</span><b id="hRest"></b></div><div class=""><span>গত মাসের জের</span><b id="hPrevBal"></b></div></div><div class="mline" id="hDebtRow"><span>ধার-দেনার লেনদেন</span><b id="hDebtFlow"></b></div><div class="mline total"><span>গত মাসসহ মোট আছে</span><b id="hBalance">৳ ০</b></div></div><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div></div><div class="debt-strip" id="hCarry"><div class="debt-summary"><span>দেনা (০)<b>৳ ০</b></span><span>পাওনা (০)<b>৳ ০</b></span></div></div>');
+  const hero=make('hero',scene+'<div class="hero-head"><div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">৳ ব্যালেন্স দেখুন</button></div></div><div class="hero-actions"><button type="button" id="noticeBell" aria-label="নোটিফিকেশন">🔔<i id="noticeCount" hidden></i></button><button type="button" id="heroMenu" aria-label="মেনু">☰</button></div></div><div class="mcard"><div class="balance-layout"><div class="mcols"><div class=""><span>মোট আয়</span><b id="hInc"></b></div><div class="neg"><span>মোট ব্যয়</span><b id="hExp"></b></div><div class=""><span>এ মাসে অবশিষ্ট</span><b id="hRest"></b></div><div class=""><span>গত মাসের জের</span><b id="hPrevBal"></b></div></div><div class="mline" id="hDebtRow"><span>ধার-দেনার লেনদেন</span><b id="hDebtFlow"></b></div><div class="mline total"><span>গত মাসসহ মোট আছে</span><b id="hBalance">৳ ০</b></div></div><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div><div class="debt-strip" id="hCarry"><div class="debt-summary"><span>দেনা (০)<b>৳ ০</b></span><span>পাওনা (০)<b>৳ ০</b></span></div></div></div>');
   const avg=make('panel avg','<div><span class="muted">দৈনিক গড় খরচ</span><b id="hAvg"></b></div><button type="button" id="hBudget">মাসিক বাজেট →</button>');
   const actions=make('quick',quick.map(([a,t,i])=>'<button type="button" data-do="'+a+'">'+ico(I[i])+t+'</button>').join(''));
   const recent=make('','<div class="rhead"><h3>সাম্প্রতিক এন্ট্রি</h3><button type="button" id="hAll">সব দেখুন →</button></div><div class="panel" id="recent"></div>');
@@ -1042,9 +1042,9 @@ function namesRender(){
   $('hEye').onclick=()=>{localStorage.setItem('myhisab_hide',localStorage.getItem('myhisab_hide')?'':'1');render()};
   let peekTimer;
   $('peek').onclick=()=>{
-    const sums=walletSums();
-    const total=Object.values(sums).reduce((a,b)=>a+Number(b||0),0);
-    $('peek').textContent=money(total);
+    const m=active().transactions.filter(x=>x.currency==='BDT'&&(x.date||'').slice(0,7)===todayKey());
+    const total=m.reduce((n,x)=>n+(x.type==='income'?1:-1)*Number(x.amount),0);
+    $('peek').textContent=money(Math.round(total*100)/100);
     clearTimeout(peekTimer);
     peekTimer=setTimeout(()=>$('peek').textContent='৳ ব্যালেন্স দেখুন',3000);
   };
@@ -1473,7 +1473,7 @@ function namesRender(){
      p.kind=k;persist();
    };
  }
- const oldRender=render;render=function(){oldRender();window.refreshBell?.();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+money(sum(pay))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+money(sum(recv))+'</b></span></div>';};
+ const oldRender=render;render=function(){oldRender();window.refreshBell?.();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+(localStorage.getItem('myhisab_hide')?'৳ ••••':money(sum(pay)))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+(localStorage.getItem('myhisab_hide')?'৳ ••••':money(sum(recv)))+'</b></span></div>';};
  // Home buttons are grouped by purpose; all original action buttons remain in place.
  const quick=document.querySelector('.quick');
  const baseGroups=[
@@ -1671,6 +1671,16 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 .mcard .mline.total b{font-size:clamp(22px,7vw,30px);color:#ffe99c}
 .mcard .mcols>div.neg b{color:#b4232f!important}
 .mcard .mhead{margin-top:6px!important}
+body .mcard #hExp{color:#b4232f!important}
+body .mcard #hInc{color:#0b5d49!important}
+body .quick,body .quick-group{gap:6px!important}
+body .quick-group{padding:6px!important}
+body .quick>button,body .quick-group>button{height:64px!important;min-height:64px!important;padding:6px 2px!important;gap:3px!important;border-radius:14px!important;font-size:12px!important;line-height:1.15!important;box-shadow:none!important}
+body .quick>button svg,body .quick-group>button svg{width:28px!important;height:28px!important;padding:6px!important;box-shadow:none!important}
+body .mcard .debt-strip{margin:8px 0 0!important;padding:8px 0 0!important;border:0!important;border-top:1px solid #ffffff66!important;background:none!important;box-shadow:none!important;border-radius:0!important}
+body .mcard .debt-summary{display:flex!important;justify-content:space-between;gap:8px;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+body .mcard .debt-summary span{margin:0!important;padding:0 4px!important;background:none!important;border:0!important;color:#eafff7!important;font-size:13px!important}
+body .mcard .debt-summary b{display:inline!important;margin-left:4px;color:#ffe99c!important;font-size:15px!important}
 </style>
 
 </body>
