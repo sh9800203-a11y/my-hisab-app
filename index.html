@@ -59,6 +59,62 @@ h3{margin:0 0 10px;font-size:18px}
 .form-grid .field{margin:4px 0 10px}.form-grid .date-wrap{margin:4px 0 10px}
 #addView .row{gap:8px}
 </style>
+
+<style id="myhisab-dark-reference">
+:root{color-scheme:dark}
+body{background:#06242b!important;color:#e8fff7!important}
+.app{background:radial-gradient(ellipse at 50% 0%,#174d50 0%,#092f37 46%,#041d27 100%)!important;color:#eafff7!important}
+.panel,.debt-strip,.avg,.quick-group,.history-card,.card,.modal-content{
+ background:linear-gradient(145deg,#123e46ed,#0b3039f2)!important;
+ color:#eafff7!important;border:1px solid #4a858477!important;
+ box-shadow:0 8px 22px #00151d88,inset 0 1px 0 #b4fff51c!important
+}
+.hero{background:transparent!important}
+.hero .scene{filter:brightness(.58) saturate(.85)}
+.who b{color:#f1fff9!important;text-shadow:0 2px 8px #001d25!important}
+#peek,.book-select,.hero-actions button{
+ background:linear-gradient(145deg,#245a60,#123e48)!important;color:#eafff7!important;
+ border:1px solid #8bd9ca55!important;box-shadow:0 4px 14px #00182077!important
+}
+#peek{margin-top:8px!important;border-radius:24px!important}
+.book-action{white-space:nowrap!important;flex:1 1 0!important;min-width:0!important;padding:7px 9px!important;border-radius:18px!important;font-size:12px!important}
+#hBookName{color:#eafff7!important}
+.mcard{background:linear-gradient(120deg,#075b50,#087b59 55%,#075144)!important;border:1px solid #73d9bd77!important;box-shadow:0 10px 28px #001a1caa,inset 0 1px 0 #c1fff044!important;border-radius:30px!important}
+.balance-caption{color:#d9fff0!important}
+.balance-main>b{color:#ffe99c!important;text-shadow:0 2px 8px #002c25!important}
+.mcols b{color:#eafff7!important}
+#hExp{color:#ffaaa9!important}
+.mhead{border-top:1px solid #b9fff044!important}
+.debt-strip{display:block!important;border-radius:24px!important;padding:10px 12px!important}
+.debt-summary{display:grid!important;grid-template-columns:1fr 1fr!important;gap:0!important}
+.debt-summary>span{padding:4px 12px!important;color:#eafff7!important;font-size:15px!important;font-weight:800!important}
+.debt-summary>span:nth-child(2){border-left:1px solid #85c9bf66!important}
+.debt-summary b{display:block!important;color:#ff999b!important;font-size:19px!important}
+.debt-summary>span:nth-child(2) b{color:#79e6bd!important}
+.quick-group{border-radius:25px!important;padding:12px!important}
+.quick-group-head{color:#effff8!important}
+.quick-group>button{border:1px solid #9bdedb55!important;box-shadow:0 5px 15px #00141d88,inset 0 1px 5px #ffffff20!important;color:#f5fffc!important}
+.quick-group>button:nth-of-type(4n+1){background:linear-gradient(145deg,#145a50,#123e43)!important}
+.quick-group>button:nth-of-type(4n+1) svg{background:linear-gradient(145deg,#36edb1,#079a72)!important;box-shadow:0 0 13px #32e9b577}
+.quick-group>button:nth-of-type(4n+2){background:linear-gradient(145deg,#593b4c,#382b3b)!important}
+.quick-group>button:nth-of-type(4n+2) svg{background:linear-gradient(145deg,#ff6b85,#d92359)!important;box-shadow:0 0 13px #ff547577}
+.quick-group>button:nth-of-type(4n+3){background:linear-gradient(145deg,#174b65,#16374e)!important}
+.quick-group>button:nth-of-type(4n+3) svg{background:linear-gradient(145deg,#43caff,#087bc7)!important;box-shadow:0 0 13px #35baff77}
+.quick-group>button:nth-of-type(4n){background:linear-gradient(145deg,#493d68,#30294e)!important}
+.quick-group>button:nth-of-type(4n) svg{background:linear-gradient(145deg,#bb78ff,#7040d8)!important;box-shadow:0 0 13px #a66bff77}
+.avg button,.rhead button,.outline,.field,select,input,textarea{
+ background:#123b43!important;color:#eafff7!important;border-color:#5b999077!important
+}
+input::placeholder,textarea::placeholder{color:#a8c8c2!important}
+.muted,.label,label{color:#b7d6cf!important}
+.nav{background:linear-gradient(145deg,#123d45,#082b35)!important;border-top:1px solid #5c9c9277!important;box-shadow:0 -7px 20px #00161d88!important}
+.nav button{color:#b4d0ca!important}
+.nav button.active{background:linear-gradient(145deg,#176b5b,#0c4b45)!important;color:#8effce!important;border:1px solid #61d9b077!important;border-radius:20px!important;box-shadow:0 0 14px #2ee4a655!important}
+button{color:#eafff7}
+button.danger{background:#873b50!important;color:#fff!important}
+@media(max-width:390px){.book-action{font-size:11px!important;padding:7px 6px!important}}
+</style>
+
 </head>
 <body>
 <section id="authPanel" class="auth-panel">
@@ -295,7 +351,7 @@ function render(){
     let r=document.createElement('div');r.className='txn-actions';
     let amount=document.createElement('b');amount.className=x.type==='income'?'green':'red';amount.textContent=(x.type==='income'?'+':'−')+money(x.amount,x.currency);
     let e=document.createElement('button');e.className='outline tiny';e.textContent=tr('edit');e.onclick=()=>editTx(x.id);
-    let del=document.createElement('button');del.className='danger tiny';del.textContent=tr('del');
+    let del=document.createElement('button');del.className='danger tiny book-action';del.textContent=tr('del');
     del.onclick=()=>{if(confirm(tr('deleteAsk'))){(db.deleted=db.deleted||[]).push(x.id);active().transactions=active().transactions.filter(y=>y.id!==x.id);persist()}};
     r.append(amount,e,del);d.append(l,r);$('transactions').append(d);
   });
@@ -733,7 +789,7 @@ function renderDebts(){
       row.className='row';right.className='row';name.textContent=v;sum.textContent=money(sums[k]||0);sum.className=(sums[k]||0)<0?'red':'green';
       right.append(sum);
       if(!BASE[k]&&!db.profiles.some(p=>p.transactions.some(x=>x.account===k))&&!(db.transfers||[]).some(t=>t.from===k||t.to===k)&&!(db.debts||[]).some(d=>inBook(d)&&(d.account===k||(d.payments||[]).some(p=>p.account===k)))){
-        const del=document.createElement('button');del.className='danger tiny';del.textContent='×';
+        const del=document.createElement('button');del.className='danger tiny book-action';del.textContent='×';
         del.onclick=()=>{if(confirm(v+' মুছবেন?')){(db.deleted=db.deleted||[]).push(k);delete db.accounts[k];persist()}};
         right.append(del);
       }
@@ -941,7 +997,7 @@ function namesRender(){
   const box=id=>$(id).closest('section');
   const make=(cls,html)=>{const n=document.createElement('section');n.className=cls;n.innerHTML=html;return n};
   const quick=[['income','আয়','plus'],['expense','খরচ','minus'],['transfer','ট্রান্সফার','swap'],['debt','ধার-দেনা','debt'],['history','তালিকা','list'],['report','রিপোর্ট','report'],['zakat','যাকাত','zakat'],['ai','AI','ai'],['names','নামে হিসাব','names']];
-  const hero=make('hero',scene+'<div class="hero-head"><div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">আমার হিসাব ▾</button></div></div><div class="hero-actions"><button type="button" id="noticeBell" aria-label="নোটিফিকেশন">🔔<i id="noticeCount">3</i></button><button type="button" id="heroMenu" aria-label="মেনু">☰</button></div></div><div class="mcard"><div class="balance-layout"><div class="wallet-art" aria-hidden="true">👛<span>🪙</span></div><div class="balance-main"><div class="balance-caption">এই মাসে হাতে আছে</div><b id="hBalance">৳ ০</b></div><div class="balance-divider"></div><div class="mcols"><div><span class="sum-icon inc">↑</span> আয়<b id="hInc"></b></div><div><span class="sum-icon exp">↓</span> খরচ<b id="hExp"></b></div></div></div><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div></div><div class="debt-strip" id="hCarry"><div class="debt-summary"><span>দেনা (০)<b>৳ ০</b></span><span>পাওনা (০)<b>৳ ০</b></span><span class="balance-ok">⚖ ব্যালেন্স ঠিক আছে ✓</span></div></div>');
+  const hero=make('hero',scene+'<div class="hero-head"><div class="who"><span id="hFace"></span><div><b id="hName"></b><button type="button" id="peek">আমার হিসাব ▾</button></div></div><div class="hero-actions"><button type="button" id="noticeBell" aria-label="নোটিফিকেশন">🔔<i id="noticeCount">3</i></button><button type="button" id="heroMenu" aria-label="মেনু">☰</button></div></div><div class="mcard"><div class="balance-layout"><div class="wallet-art" aria-hidden="true">👛<span>🪙</span></div><div class="balance-main"><div class="balance-caption">এই মাসে হাতে আছে</div><b id="hBalance">৳ ০</b></div><div class="balance-divider"></div><div class="mcols"><div><span class="sum-icon inc">↑</span> আয়<b id="hInc"></b></div><div><span class="sum-icon exp">↓</span> খরচ<b id="hExp"></b></div></div></div><div class="mhead"><button type="button" id="hPrev" aria-label="আগের মাস">‹</button><span id="hMonth"></span><button type="button" id="hNext" aria-label="পরের মাস">›</button><button type="button" id="hEye" aria-label="টাকা লুকান বা দেখান">'+ico(I.eye)+'</button></div></div><div class="debt-strip" id="hCarry"><div class="debt-summary"><span>দেনা (০)<b>৳ ০</b></span><span>পাওনা (০)<b>৳ ০</b></span></div></div>');
   const avg=make('panel avg','<div><span class="muted">দৈনিক গড় খরচ</span><b id="hAvg"></b></div><button type="button" id="hBudget">মাসিক বাজেট →</button>');
   const actions=make('quick',quick.map(([a,t,i])=>'<button type="button" data-do="'+a+'">'+ico(I[i])+t+'</button>').join(''));
   const recent=make('','<div class="rhead"><h3>সাম্প্রতিক এন্ট্রি</h3><button type="button" id="hAll">সব দেখুন →</button></div><div class="panel" id="recent"></div>');
@@ -1045,13 +1101,13 @@ function namesRender(){
     $('bRestore').onclick=()=>{lay.hidden=[];persist()};
   }
   const bar=document.createElement('div');
-  bar.innerHTML='<div class="row" style="margin-top:4px"><div style="position:relative;display:inline-block;max-width:100%;background:#fff;border:1px solid #d0dad4;border-radius:14px;padding:5px 12px"><span id="hBookName" style="overflow-wrap:anywhere;font-weight:650"></span> ▾<select id="hBook" aria-label="খাতা" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></select></div></div><div id="newBook" class="row" style="margin-top:6px;flex-wrap:wrap" hidden><input id="bookName" class="field" maxlength="60" style="margin:0;flex:1 1 100%" placeholder="খাতার নাম"><select id="bookKind" class="field" style="margin:0;flex:1 1 100%"><option value="personal">নিজের / ব্যক্তিগত</option><option value="shop">দোকান</option><option value="society">সমিতি</option><option value="school">স্কুল</option><option value="madrasa">মাদরাসা</option><option value="custom">ইচ্ছামতো / অন্যান্য</option></select><button type="button" id="bookSave">তৈরি</button><button type="button" id="bookCancel" class="outline">✕</button></div>';
+  bar.innerHTML='<div class="row book-select" style="margin-top:4px;display:inline-flex;max-width:100%;border-radius:22px;padding:7px 14px"><div style="position:relative;display:inline-block;max-width:100%;background:#fff;border:1px solid #d0dad4;border-radius:14px;padding:5px 12px"><span id="hBookName" style="overflow-wrap:anywhere;font-weight:650"></span> ▾<select id="hBook" aria-label="খাতা" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></select></div></div><div id="newBook" class="row" style="margin-top:6px;flex-wrap:wrap" hidden><input id="bookName" class="field" maxlength="60" style="margin:0;flex:1 1 100%" placeholder="খাতার নাম"><select id="bookKind" class="field" style="margin:0;flex:1 1 100%"><option value="personal">নিজের / ব্যক্তিগত</option><option value="shop">দোকান</option><option value="society">সমিতি</option><option value="school">স্কুল</option><option value="madrasa">মাদরাসা</option><option value="custom">ইচ্ছামতো / অন্যান্য</option></select><button type="button" id="bookSave">তৈরি</button><button type="button" id="bookCancel" class="outline">✕</button></div>';
   $('peek').before(bar);
   (function(){
-    const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;margin-top:6px;flex-wrap:wrap';
-    const ren=document.createElement('button');ren.type='button';ren.className='outline tiny';ren.textContent='✎ নাম বদলান';
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:7px;flex-wrap:nowrap;align-items:center';
+    const ren=document.createElement('button');ren.type='button';ren.className='outline tiny book-action';ren.textContent='✎ নাম বদলান';
     ren.onclick=()=>{const p=active(),name=prompt('নতুন নাম:',p.name);if(name&&name.trim()){p.name=name.trim();persist()}};
-    const del=document.createElement('button');del.type='button';del.className='danger tiny';del.textContent='× খাতা মুছুন';
+    const del=document.createElement('button');del.type='button';del.className='danger tiny book-action';del.textContent='× খাতা মুছুন';
     del.onclick=()=>{
       if(db.profiles.length<2)return alert('শেষ খাতা মুছা যাবে না।');
       if(!confirm('"'+active().name+'" খাতাটি মুছবেন?\nএর সব লেনদেন মুছে যাবে।'))return;
@@ -1408,7 +1464,7 @@ function namesRender(){
      p.kind=k;persist();
    };
  }
- const oldRender=render;render=function(){oldRender();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+money(sum(pay))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+money(sum(recv))+'</b></span><span class="balance-ok">⚖ ব্যালেন্স ঠিক আছে ✓</span></div>';};
+ const oldRender=render;render=function(){oldRender();renderBookType();renderButtonGroups();renderButtonManager();updateAdminView();const mine=(db.debts||[]).filter(inBook),recv=mine.filter(d=>d.type==='receive'),pay=mine.filter(d=>d.type==='pay'),sum=a=>a.reduce((n,d)=>n+debtLeft(d),0);const hc=$('hCarry');if(hc)hc.innerHTML='<div class="debt-summary"><span>দেনা ('+pay.length.toLocaleString('bn-BD')+') <b>'+money(sum(pay))+'</b></span><span>পাওনা ('+recv.length.toLocaleString('bn-BD')+') <b>'+money(sum(recv))+'</b></span></div>';};
  // Home buttons are grouped by purpose; all original action buttons remain in place.
  const quick=document.querySelector('.quick');
  const baseGroups=[
@@ -1506,7 +1562,7 @@ function namesRender(){
      const row=document.createElement('div');row.className='row';row.style.gap='8px';const name=document.createElement('span');name.style.flex='1';name.textContent=label;row.append(name,sel);
      sel.onchange=()=>{map[key]=sel.value;persist()};box.append(row);
    });
-   groups.forEach(g=>{if(!baseGroups.some(x=>x.id===g.id)){const row=document.createElement('div');row.className='row';const n=document.createElement('b');n.textContent=g.name;const del=document.createElement('button');del.className='danger tiny';del.textContent='মুছুন';del.onclick=()=>{if(buttons.some(b=>(map[b.dataset.do||b.dataset.own]||'')===g.id))return alert('আগে এই ক্যাটাগরির বোতাম অন্য ক্যাটাগরিতে সরান।');db.quickCategories=groups.filter(x=>x.id!==g.id);persist()};row.append(n,del);box.append(row)}});
+   groups.forEach(g=>{if(!baseGroups.some(x=>x.id===g.id)){const row=document.createElement('div');row.className='row';const n=document.createElement('b');n.textContent=g.name;const del=document.createElement('button');del.className='danger tiny book-action';del.textContent='মুছুন';del.onclick=()=>{if(buttons.some(b=>(map[b.dataset.do||b.dataset.own]||'')===g.id))return alert('আগে এই ক্যাটাগরির বোতাম অন্য ক্যাটাগরিতে সরান।');db.quickCategories=groups.filter(x=>x.id!==g.id);persist()};row.append(n,del);box.append(row)}});
  }
  $('addButtonCategory')?.addEventListener('click',()=>{const n=$('newButtonCategory').value.trim();if(!n)return;const groups=categoryStore();groups.push({id:'grp'+Date.now(),name:n});$('newButtonCategory').value='';persist()});
  // Header controls follow the reference dashboard layout.
