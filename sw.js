@@ -1,4 +1,4 @@
-const CACHE_NAME = "myhisab-v5-cache";
+const CACHE_NAME = "myhisab-v6-cache";
 
 const APP_FILES = [
   "./",
@@ -50,4 +50,14 @@ self.addEventListener("fetch", (event) => {
         caches.match(request).then((cached) => cached || caches.match("./index.html"))
       )
   );
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const page = e.notification.data?.page;
+  e.waitUntil(clients.matchAll({type:'window', includeUncontrolled:true}).then(async l => {
+    const c = l[0] || await clients.openWindow('./');
+    if (!c) return;
+    await c.focus();
+    c.postMessage({type:'notif-click', page});
+  }));
 });
