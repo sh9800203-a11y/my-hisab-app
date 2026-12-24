@@ -344,7 +344,7 @@ $('setBudget').onclick=()=>{let n=Number($('budgetInput').value);if(n<0||!Number
 $('save').onclick=()=>{
   let amount=Number($('amountInput').value);if(!(amount>0)||!Number.isFinite(amount))return alert(tr('bad'));
   let id=$('editId').value,entry={id:id||'t'+Date.now(),type:$('type').value,currency:$('currency').value||'BDT',amount,category:$('category').value,date:$('date').value,note:$('note').value.trim(),account:$('account').value};
-  if(id){let i=active().transactions.findIndex(x=>x.id===id);if(i>=0)active().transactions[i]=entry}else active().transactions.push(entry);
+  if(id){let i=active().transactions.findIndex(x=>x.id===id);if(i>=0)active().transactions[i]={...active().transactions[i],...entry}}else active().transactions.push(entry);
   persist();resetForm();alert(id?tr('updated'):tr('saved'));
 };
 $('cancelEdit').onclick=resetForm;
@@ -505,7 +505,10 @@ addVoice($('note'));
       layout:{...remote.layout,...local.layout},
       zakat:{...remote.zakat,...local.zakat},
       transfers:join(local.transfers,remote.transfers),
-      buttons:join(local.buttons,remote.buttons)
+      buttons:join(local.buttons,remote.buttons),
+      bills:join(local.bills,remote.bills),
+      installments:join(local.installments,remote.installments),
+      notifSettings:{...remote.notifSettings,...local.notifSettings}
     };
   }
   async function sync(){
@@ -1257,6 +1260,190 @@ function namesRender(){
   }
 })();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+<script>
+(function(){
+const main=document.querySelector('main.app');
+const L=k=>db[k]||(db[k]=[]);
+const mine=k=>L(k).filter(inBook);
+const today_=()=>localDate(new Date());
+const dayIn=(m,d)=>m+'-'+String(Math.min(d,new Date(+m.slice(0,4),+m.slice(5,7),0).getDate())).padStart(2,'0');
+const addM=(m,n)=>monthKey(new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1));
+const E=(t,text,cls)=>{const n=document.createElement(t);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
+const btn=(t,f,cls)=>{const b=E('button',t,cls||'tiny');b.type='button';b.onclick=f;return b};
+const row=(...c)=>{const r=E('div',null,'row');r.style.cssText='flex-wrap:wrap;gap:6px;margin-top:4px';r.append(...c);return r};
+const page=(p,html)=>{const s=E('section',null,'panel');s.dataset.page=p;s.innerHTML=html;main.appendChild(s);return s};
+const field=(id,label,type)=>'<label class="label">'+label+'</label>'+(type==='select'?'<select id="'+id+'" class="field"></select>':'<input id="'+id+'" class="field" type="'+type+'">');
+const allTx=()=>active().transactions;
+function pay(extra,amount,category,note,account){
+  const t={id:'t'+Date.now(),type:'expense',currency:'BDT',amount,category,date:today_(),note,account:ACCOUNTS[account]?account:'cash',...extra};
+  allTx().push(t);persist();
+}
+function removeTx(ids){(db.deleted=db.deleted||[]).push(...ids);active().transactions=allTx().filter(t=>!ids.includes(t.id));persist()}
+function removeItem(k,x){if(confirm(x.name+' মুছবেন? আগের খরচের এন্ট্রি থেকে যাবে।')){(db.deleted=db.deleted||[]).push(x.id);db[k]=db[k].filter(y=>y.id!==x.id);persist()}}
+
+/* বিল */
+page('bills','<h3>নতুন বিল</h3>'+field('blName','নাম','text')+field('blAmount','টাকা','number')+field('blCat','খাত','select')+field('blWallet','ওয়ালেট','select')+field('blDay','প্রতি মাসের তারিখ (১-৩১)','number')+field('blNote','বিবরণ','text')+'<button type="button" id="blSave">বিল যোগ করুন</button>');
+const blList=page('bills','');
+const cal=page('bills','<div class="row"><button type="button" class="outline tiny" id="calPrev">‹</button><b id="calTitle"></b><button type="button" class="outline tiny" id="calNext">›</button></div><div id="calGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px;text-align:center;font-size:11px"></div>');
+let calM=monthKey(new Date());
+const billTx=(b,m)=>allTx().filter(t=>t.billId===b.id&&t.billMonth===m);
+function billSet(b,m){
+  if(billTx(b,m).length)return;
+  pay({billId:b.id,billMonth:m},b.amount,b.category,b.name,b.wallet);
+}
+$('blSave').onclick=()=>{
+  const name=$('blName').value.trim(),amount=+$('blAmount').value,d=+$('blDay').value;
+  if(!name||!(amount>0)||!(Number.isInteger(d)&&d>=1&&d<=31))return alert('নাম, টাকা ও তারিখ ঠিকভাবে লিখুন।');
+  L('bills').push({id:'bl'+Date.now(),p:db.active,name,amount,category:$('blCat').value,wallet:$('blWallet').value,dueDay:d,autoRenew:true,paidMonths:[],since:monthKey(new Date()),notes:$('blNote').value.trim()});
+  ['blName','blAmount','blDay','blNote'].forEach(i=>$(i).value='');persist();
+};
+$('calPrev').onclick=()=>{calM=addM(calM,-1);draw()};
+$('calNext').onclick=()=>{calM=addM(calM,1);draw()};
+function drawBills(){
+  const now=monthKey(new Date()),list=mine('bills');
+  blList.replaceChildren(E('h3','এই মাসের বিল'));
+  if(!list.length)blList.append(E('div','কোনো বিল যোগ করা হয়নি।','muted'));
+  list.forEach(b=>{
+    const done=billTx(b,now),box=E('div',null,'debt-item');
+    box.append(row(E('span',b.name),E('b',money(b.amount))),E('div','তারিখ '+dmy(dayIn(now,b.dueDay))+(b.notes?' · '+b.notes:''),'muted'),
+      row(done.length?E('b','দেওয়া হয়েছে','green'):btn('পেইড করুন',()=>billSet(b,now)),
+      ...(done.length?[btn('পেইড আনডু',()=>removeTx(done.map(t=>t.id)),'outline tiny')]:[]),btn('×',()=>removeItem('bills',b),'danger tiny')));
+    blList.append(box);
+  });
+  $('calTitle').textContent=new Date(+calM.slice(0,4),+calM.slice(5)-1,1).toLocaleDateString('bn-BD',{month:'long',year:'numeric'});
+  const g=$('calGrid');g.replaceChildren(...['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(d=>E('b',d)));
+  for(let i=new Date(+calM.slice(0,4),+calM.slice(5)-1,1).getDay();i>0;i--)g.append(E('div'));
+  const last=+dayIn(calM,31).slice(8);
+  for(let d=1;d<=last;d++){
+    const c=E('div',d.toLocaleString('bn-BD'));c.style.cssText='min-height:42px;border:1px solid #8884;border-radius:8px;overflow:hidden';
+    list.filter(b=>calM>=(b.since||calM)&&+dayIn(calM,b.dueDay).slice(8)===d).forEach(b=>{
+      const n=E('div',b.name);n.style.cssText='color:#fff;white-space:nowrap;overflow:hidden;background:'+(billTx(b,calM).length?'#0d7056':dayIn(calM,d)<=today_()?'#c0392b':'#888');
+      c.append(n);
+    });
+    g.append(c);
+  }
+}
+
+/* কিস্তি */
+page('installments','<h3>নতুন কিস্তি / ঋণ</h3>'+field('inName','নাম','text')+field('inTotal','মোট টাকা','number')+field('inMonthly','মাসিক কিস্তি','number')+field('inMonths','কত মাসের','number')+field('inStart','প্রথম কিস্তির তারিখ','date')+field('inLender','ঋণদাতা','text')+field('inWallet','ওয়ালেট','select')+'<button type="button" id="inSave">কিস্তি যোগ করুন</button>');
+const inList=page('installments','');
+$('inSave').onclick=()=>{
+  const name=$('inName').value.trim(),total=+$('inTotal').value,monthly=+$('inMonthly').value,months=+$('inMonths').value,start=$('inStart').value;
+  if(!name||!(total>0)||!(monthly>0)||!(Number.isInteger(months)&&months>0)||!start)return alert('সব ঘর ঠিকভাবে পূরণ করুন।');
+  L('installments').push({id:'in'+Date.now(),p:db.active,name,totalAmount:total,monthlyAmount:monthly,startDate:start,months,paidMonths:[],lender:$('inLender').value.trim(),wallet:$('inWallet').value,notes:''});
+  ['inName','inTotal','inMonthly','inMonths','inStart','inLender'].forEach(i=>$(i).value='');persist();
+};
+function state(x){
+  const paid=allTx().filter(t=>t.instId===x.id).reduce((s,t)=>s+Number(t.amount),0);
+  const left=Math.max(0,Math.round((x.totalAmount-paid)*100)/100);
+  const done=left?Math.min(x.months-1,Math.floor((paid+.001)/x.monthlyAmount)):x.months;
+  const month=addM(x.startDate.slice(0,7),Math.min(done,x.months-1));
+  const due=dayIn(month,+x.startDate.slice(8));
+  const need=done>=x.months-1?left:Math.min(left,Math.round(((done+1)*x.monthlyAmount-paid)*100)/100);
+  return {paid,left,done,month,due,need};
+}
+function drawInst(){
+  inList.replaceChildren(E('h3','চলমান কিস্তি'));
+  if(!mine('installments').length)inList.append(E('div','কোনো কিস্তি যোগ করা হয়নি।','muted'));
+  mine('installments').forEach(x=>{
+    const s=state(x),box=E('div',null,'debt-item'),bar=E('div'),fill=E('div');bar.style.cssText='height:8px;background:#8883;border-radius:8px;overflow:hidden';fill.style.cssText='height:100%;background:#0d7056';
+    fill.style.width=Math.min(100,s.paid/x.totalAmount*100)+'%';bar.append(fill);
+    box.append(row(E('span',x.name+(x.lender?' ('+x.lender+')':'')),E('b','বাকি '+money(s.left),'red')),bar,
+      E('div',money(s.paid)+' / '+money(x.totalAmount)+(s.left?' · বাকি কিস্তি '+(x.months-s.done)+'টি · পরের '+(s.done+1)+' নং: '+dmy(s.due):' · পুরো শোধ'),'muted'));
+    const act=[];
+    if(s.left){
+      const inp=E('input',null,'field');inp.type='number';inp.value=s.need;inp.style.cssText='margin:0;flex:1;min-width:80px';
+      act.push(inp,btn('কিস্তি দিন',()=>{
+        const a=+inp.value;if(!(a>0)||a>s.left)return alert('সঠিক পরিমাণ লিখুন।');
+        pay({instId:x.id,instMonth:s.month},a,'কিস্তি',x.name+' · কিস্তি '+(s.done+1),x.wallet);
+      }));
+    }
+    const last=allTx().filter(t=>t.instId===x.id).pop();
+    if(last)act.push(btn('শেষ পেমেন্ট আনডু',()=>removeTx([last.id]),'outline tiny'));
+    act.push(btn('×',()=>removeItem('installments',x),'danger tiny'));
+    box.append(row(...act));inList.append(box);
+  });
+}
+
+/* সাজেশন */
+const chips=row();$('category').after(chips);
+const dl=E('datalist');dl.id='noteSuggestions';document.body.append(dl);$('note').setAttribute('list',dl.id);
+function drawChips(){
+  const recent=[...allTx()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')),q=$('note').value.trim().toLowerCase();
+  const match=q.length>1?recent.filter(t=>(t.note||'').toLowerCase().includes(q)).map(t=>t.category):[];
+  chips.replaceChildren(...[...new Set([...match,...recent.map(t=>t.category)])].filter(Boolean).slice(0,5).map(c=>btn(c,()=>$('category').value=c,'outline tiny')));
+  dl.replaceChildren(...[...new Set(recent.map(t=>t.note).filter(Boolean))].map(v=>{const o=E('option');o.value=v;return o}));
+}
+$('note').addEventListener('input',drawChips);
+
+/* নোটিফিকেশন */
+const np=page('more','<h3>নোটিফিকেশন সেটিংস</h3><button type="button" id="ntOn">নোটিফিকেশন চালু করুন</button><div id="ntState" class="muted"></div><label><input type="checkbox" data-n="bill"> বিলের রিমাইন্ডার</label><br><label><input type="checkbox" data-n="inst"> কিস্তির রিমাইন্ডার</label><br><label><input type="checkbox" data-n="budget"> বাজেট সীমা ছাড়ালে</label>');
+const can=()=>'Notification' in window;
+$('ntOn').onclick=async()=>{try{if(can())await Notification.requestPermission()}catch(e){}draw();check()};
+np.querySelectorAll('[data-n]').forEach(c=>c.onchange=()=>{(db.notifSettings=db.notifSettings||{})[c.dataset.n]=c.checked;persist()});
+let busy=false;
+async function check(){
+  if(busy||!can()||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+  busy=true;
+  try{
+    const reg=await navigator.serviceWorker.ready,s=db.notifSettings||{},now=today_(),m=now.slice(0,7),due=[];
+    if(s.bill!==false)mine('bills').forEach(b=>{if(dayIn(m,b.dueDay)<=now&&!billTx(b,m).length)due.push([b.id,'বিল বাকি: '+b.name,money(b.amount),'bills'])});
+    if(s.inst!==false)mine('installments').forEach(x=>{const st=state(x);if(st.left&&st.due<=now)due.push([x.id,'কিস্তি বাকি: '+x.name,money(st.need),'installments'])});
+    const budget=+db.budgets[active().id+'_'+m]||0,spent=allTx().filter(t=>t.type==='expense'&&t.currency==='BDT'&&(t.date||'').startsWith(m)).reduce((a,t)=>a+Number(t.amount),0);
+    if(s.budget!==false&&budget&&spent>budget)due.push(['budget_'+active().id,'বাজেট ছাড়িয়ে গেছে',money(spent)+' / '+money(budget),'more']);
+    const sent=JSON.parse(localStorage.getItem('notifLastSent')||'{}');
+    for(const [id,title,body,p] of due){
+      if(sent[id]===now)continue;
+      await reg.showNotification(title,{body,tag:id,data:{page:p}});sent[id]=now;
+    }
+    localStorage.setItem('notifLastSent',JSON.stringify(sent));
+  }catch(e){}
+  busy=false;
+}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='notif-click')goPage(e.data.page)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();check()}});
+setInterval(check,30*60*1000);
+
+/* ধার-দেনা: আলাদা লাইন + ব্যালেন্স */
+function debtFlow(){
+  let before=0,now=0;
+  mine('debts').forEach(d=>{
+    const sign=d.type==='pay'?1:-1;
+    [[d.date,sign*d.amount],...(d.payments||[]).map(p=>[p.date,-sign*p.amount])].forEach(([date,v])=>{
+      const m=(date||'').slice(0,7);if(m<shownMonth)before+=Number(v);else if(m===shownMonth)now+=Number(v);
+    });
+  });
+  return {before,now};
+}
+function drawDebt(){
+  const f=debtFlow(),net=a=>a.reduce((s,t)=>s+(t.currency==='BDT'?(t.type==='income'?1:-1)*Number(t.amount):0),0);
+  const before=net(allTx().filter(t=>(t.date||'').slice(0,7)<shownMonth))+f.before;
+  const hand=before+net(allTx().filter(t=>(t.date||'').slice(0,7)===shownMonth))+f.now;
+  const sg=v=>(v<0?'−':'+')+money(Math.abs(v)),hide=localStorage.getItem('myhisab_hide');
+  $('balance').textContent=money(hand);
+  $('monthBalanceLabel').textContent='হাতে আছে (আগের জের '+money(before)+', ধার-দেনা '+sg(f.now)+')';
+  $('hCarry').textContent=hide?'হাতে আছে ৳ ••••':'আগের জের '+money(before)+' · ধার-দেনা '+sg(f.now)+' · হাতে আছে '+money(hand);
+}
+
+function fill(id,values){const s=$(id),keep=s.value;s.replaceChildren(...values.map(([v,t])=>{const o=E('option',t);o.value=v;return o}));if(values.some(v=>v[0]===keep))s.value=keep}
+function draw(){
+  fill('blCat',[...$('category').options].map(o=>[o.value,o.value]));
+  fill('blWallet',Object.entries(ACCOUNTS));fill('inWallet',Object.entries(ACCOUNTS));
+  mine('bills').forEach(b=>b.paidMonths=[...new Set(allTx().filter(t=>t.billId===b.id).map(t=>t.billMonth))]);
+  mine('installments').forEach(x=>x.paidMonths=allTx().filter(t=>t.instId===x.id).map(t=>({month:t.instMonth,amount:t.amount,date:t.date,wallet:t.account,txnId:t.id})));
+  drawBills();drawInst();drawChips();drawDebt();
+  np.querySelectorAll('[data-n]').forEach(c=>c.checked=(db.notifSettings||{})[c.dataset.n]!==false);
+  const p=can()?Notification.permission:'unsupported';
+  $('ntState').textContent={granted:'অনুমতি: দেওয়া আছে',denied:'অনুমতি: বন্ধ। ব্রাউজারের সাইট সেটিংস থেকে চালু করুন।',default:'অনুমতি: এখনো দেওয়া হয়নি',unsupported:'এই ব্রাউজারে নোটিফিকেশন নেই।'}[p];
+}
+const old=render;render=function(){old();draw();check()};
+
+/* হোম বোতাম */
+const grid=main.querySelector('.quick');
+[['bills','বিল','🧾'],['installments','কিস্তি','📅']].forEach(([p,t,i])=>{const b=btn('',()=>goPage(p),'');b.className='';const s=E('span',i);s.style.fontSize='20px';b.append(s,t);grid.append(b)});
+render();
+})();
 </script>
 </body>
 </html>
