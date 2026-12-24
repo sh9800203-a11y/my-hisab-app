@@ -114,12 +114,13 @@ h3{margin:0 0 10px;font-size:18px}
     <button type="button" class="outline icon-btn" id="addCategory" title="নতুন খাত">＋</button>
     <button type="button" class="outline icon-btn" id="delCategory" title="খাত মুছুন">×</button>
   </div>
+  <div id="categorySuggestions" class="row" style="justify-content:flex-start;flex-wrap:wrap;margin:-4px 0 8px"></div>
   <div class="form-grid">
     <div><label class="label" id="dateLabel" for="date">তারিখ</label><input id="date" class="field" type="date"></div>
     <div><label class="label" for="account">টাকা কোথায়</label><select id="account" class="field"><option value="cash">হাতে নগদ</option><option value="bkash">বিকাশ</option><option value="nagad">নগদ (Nagad)</option><option value="bank">ব্যাংক</option></select></div>
   </div>
   <label class="label" id="noteLabel" for="note">বিবরণ</label>
-  <div class="input-wrap"><input id="note" class="field" placeholder="যেমন: বিকাশে ৫০০ টাকা বাজার"></div>
+  <div class="input-wrap"><input id="note" class="field" list="noteSuggestions" placeholder="যেমন: বিকাশে ৫০০ টাকা বাজার"><datalist id="noteSuggestions"></datalist><div id="noteMatchSuggestions" class="row" style="justify-content:flex-start;flex-wrap:wrap"></div></div>
   <div class="row"><button id="save" style="flex:1">যোগ করুন</button><button id="cancelEdit" class="outline hidden">বাতিল</button></div>
 </section>
 <section class="panel"><h3 id="categorySpendTitle">কোথায় কত খরচ</h3><div id="categorySpend" class="muted">এখনো কোনো খরচ লেখা হয়নি।</div></section>
@@ -174,6 +175,17 @@ function migrateDb(){
   (db.debts||[]).forEach(d=>{if(!d.p)d.p=db.profiles[0].id});
 }
 migrateDb();
+if(!Array.isArray(db.bills))db.bills=[];
+if(!Array.isArray(db.installments))db.installments=[];
+if(!Array.isArray(db.goals))db.goals=[];
+if(!Array.isArray(db.transfers))db.transfers=[];
+if(!db.notifSettings)db.notifSettings={enabled:true,bills:true,installments:true,goals:true,budget:true};
+if(!db.mfsRates||!db.mfsRates.length)db.mfsRates=[
+ {provider:'বিকাশ',ranges:[{min:0,max:1000000,regularRate:1.85,priyoRate:1.49,rateType:'percent'}]},
+ {provider:'নগদ',ranges:[{min:0,max:1000000,regularRate:1.50,priyoRate:1.25,rateType:'percent'}]},
+ {provider:'রকেট',ranges:[{min:0,max:1000000,regularRate:1.67,priyoRate:1.50,rateType:'percent'}]},
+ {provider:'উপায়',ranges:[{min:0,max:1000000,regularRate:1.40,priyoRate:1.00,rateType:'percent'}]}
+];
 
 const T={
   bn:{subtitle:'ব্যক্তিগত আয়-ব্যয় ব্যবস্থাপক',profile:'খাতা',monthBalance:'এই মাসে হাতে আছে',income:'আয়',expense:'খরচ',budget:'মাসিক বাজেট',noBudget:'এখনো বাজেট ঠিক করা হয়নি।',budgetLimit:'খরচের সীমা',set:'সেট',add:'＋ নতুন লেনদেন',history:'লেনদেনের তালিকা',backup:'ব্যাকআপ',form:'নতুন লেনদেন',amount:'টাকার পরিমাণ',category:'খাত',date:'তারিখ',currency:'মুদ্রা',note:'বিবরণ',save:'যোগ করুন',update:'পরিবর্তন সংরক্ষণ',saved:'হিসাব সংরক্ষিত হয়েছে',updated:'হিসাব পরিবর্তন হয়েছে',categorySpend:'কোথায় কত খরচ',noSpend:'এখনো কোনো খরচ লেখা হয়নি।',debt:'ধার-দেনা',receive:'পাবো',pay:'দিতে হবে',iReceive:'আমি পাবো',iPay:'আমাকে দিতে হবে',name:'নাম',debtAdd:'যোগ করুন',edit:'বদলান',del:'মুছুন',cancel:'বাতিল',empty:'কোনো লেনদেন নেই।',search:'খাত বা বিবরণ খুঁজুন',backupTitle:'ব্যাকআপ ও পুনরুদ্ধার',backupText:'JSON ব্যাকআপ ডাউনলোড করে নিজের Google Drive-এ আপলোড করুন।',export:'JSON ব্যাকআপ',csv:'Excel/CSV',restore:'ব্যাকআপ ফাইল থেকে পুনরুদ্ধার',restoreBtn:'পুনরুদ্ধার করুন',privacy:'আপনার হিসাব এই ফোনে থাকে। Drive সিঙ্ক চালু করলে আপনার Google Drive-এও থাকবে।',bad:'সঠিক পরিমাণ লিখুন',askProfile:'নতুন প্রোফাইলের নাম লিখুন',askCategory:'নতুন খাতের নাম লিখুন',confirm:'বর্তমান তথ্য প্রতিস্থাপন করে ব্যাকআপ ফিরিয়ে আনবেন?',deleteAsk:'এই লেনদেনটি মুছবেন?',deleteDebt:'এই ধার-দেনার তথ্য মুছবেন?',restored:'ব্যাকআপ পুনরুদ্ধার হয়েছে',overspent:'বাজেটের সীমা ছাড়িয়েছে',underBudget:'বাজেটের মধ্যে আছেন',noDebts:'এখনো কোনো ধার-দেনা নেই।'},
@@ -222,9 +234,9 @@ function render(){
   });
   $('income').textContent=money(totals.income);
   $('expense').textContent=money(totals.expense);
-  $('balance').textContent=money(carry+totals.income-totals.expense);
+  $('balance').textContent=money(Object.values(walletSums()).reduce((a,b)=>a+Number(b||0),0));
   const carryNote=carry>0?'আগের মাসের '+money(carry)+' যোগ করে':carry<0?'আগের মাসের ঘাটতি '+money(Math.abs(carry))+' বাদে':'';
-  $('monthBalanceLabel').textContent=carryNote?'হাতে আছে ('+carryNote+')':'এই মাসে হাতে আছে';
+  $('monthBalanceLabel').textContent='মোট হাতে আছে (ধার-দেনাসহ)';
   let bkey=active().id+'_'+shownMonth,budget=Number(db.budgets[bkey]||0);
   $('budgetInput').value=budget||'';
   let spent=totals.expense;
@@ -344,7 +356,7 @@ $('setBudget').onclick=()=>{let n=Number($('budgetInput').value);if(n<0||!Number
 $('save').onclick=()=>{
   let amount=Number($('amountInput').value);if(!(amount>0)||!Number.isFinite(amount))return alert(tr('bad'));
   let id=$('editId').value,entry={id:id||'t'+Date.now(),type:$('type').value,currency:$('currency').value||'BDT',amount,category:$('category').value,date:$('date').value,note:$('note').value.trim(),account:$('account').value};
-  if(id){let i=active().transactions.findIndex(x=>x.id===id);if(i>=0)active().transactions[i]={...active().transactions[i],...entry}}else active().transactions.push(entry);
+  if(id){let i=active().transactions.findIndex(x=>x.id===id);if(i>=0)active().transactions[i]=entry}else active().transactions.push(entry);
   persist();resetForm();alert(id?tr('updated'):tr('saved'));
 };
 $('cancelEdit').onclick=resetForm;
@@ -507,8 +519,10 @@ addVoice($('note'));
       transfers:join(local.transfers,remote.transfers),
       buttons:join(local.buttons,remote.buttons),
       bills:join(local.bills,remote.bills),
-      installments:join(local.installments,remote.installments),
-      notifSettings:{...remote.notifSettings,...local.notifSettings}
+      installments:join(local.installments,remote.installments).map(x=>({...x,paidMonths:[...new Map([...(x.paidMonths||[]),...(((remote.installments||[]).find(y=>y.id===x.id)||{}).paidMonths||[])].map(v=>[v.month+'_'+v.date,v])).values()]})),
+      goals:join(local.goals,remote.goals).map(x=>({...x,deposits:[...new Map([...(x.deposits||[]),...(((remote.goals||[]).find(y=>y.id===x.id)||{}).deposits||[])].map(v=>[v.id,v])).values()],withdrawals:[...new Map([...(x.withdrawals||[]),...(((remote.goals||[]).find(y=>y.id===x.id)||{}).withdrawals||[])].map(v=>[v.id,v])).values()]})),
+      mfsRates:local.mfsRates||remote.mfsRates||[],
+      notifSettings:{...(remote.notifSettings||{}),...(local.notifSettings||{})}
     };
   }
   async function sync(){
@@ -1067,7 +1081,8 @@ function namesRender(){
     $('hMonth').textContent=monthText();
     const net=l=>l.filter(x=>x.currency==='BDT').reduce((s,x)=>s+(x.type==='income'?1:-1)*Number(x.amount),0);
     const before=net(tx.filter(x=>(x.date||'').slice(0,7)<shownMonth));
-    $('hCarry').textContent=hide?'হাতে আছে ৳ ••••':'আগের জের '+money(before)+' · হাতে আছে '+money(before+sum('income')-sum('expense'));
+    const actualWalletTotal=Object.values(walletSums()).reduce((a,b)=>a+Number(b||0),0);
+    $('hCarry').textContent=hide?'হাতে আছে ৳ ••••':'আয়-খরচের বাইরে ধার-দেনাসহ হাতে আছে '+money(actualWalletTotal);
     $('hInc').textContent=hide?'৳ ••••':money(sum('income'));
     $('hExp').textContent=hide?'৳ ••••':money(sum('expense'));
     $('hAvg').textContent=hide?'৳ ••••':money(Math.round(sum('expense')/days))+' প্রতিদিন';
@@ -1259,191 +1274,92 @@ function namesRender(){
     };
   }
 })();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-</script>
-<script>
+/* My হিসাব: bills, installments, goals, MFS, notifications and suggestions */
 (function(){
-const main=document.querySelector('main.app');
-const L=k=>db[k]||(db[k]=[]);
-const mine=k=>L(k).filter(inBook);
-const today_=()=>localDate(new Date());
-const dayIn=(m,d)=>m+'-'+String(Math.min(d,new Date(+m.slice(0,4),+m.slice(5,7),0).getDate())).padStart(2,'0');
-const addM=(m,n)=>monthKey(new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1));
-const E=(t,text,cls)=>{const n=document.createElement(t);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
-const btn=(t,f,cls)=>{const b=E('button',t,cls||'tiny');b.type='button';b.onclick=f;return b};
-const row=(...c)=>{const r=E('div',null,'row');r.style.cssText='flex-wrap:wrap;gap:6px;margin-top:4px';r.append(...c);return r};
-const page=(p,html)=>{const s=E('section',null,'panel');s.dataset.page=p;s.innerHTML=html;main.appendChild(s);return s};
-const field=(id,label,type)=>'<label class="label">'+label+'</label>'+(type==='select'?'<select id="'+id+'" class="field"></select>':'<input id="'+id+'" class="field" type="'+type+'">');
-const allTx=()=>active().transactions;
-function pay(extra,amount,category,note,account){
-  const t={id:'t'+Date.now(),type:'expense',currency:'BDT',amount,category,date:today_(),note,account:ACCOUNTS[account]?account:'cash',...extra};
-  allTx().push(t);persist();
-}
-function removeTx(ids){(db.deleted=db.deleted||[]).push(...ids);active().transactions=allTx().filter(t=>!ids.includes(t.id));persist()}
-function removeItem(k,x){if(confirm(x.name+' মুছবেন? আগের খরচের এন্ট্রি থেকে যাবে।')){(db.deleted=db.deleted||[]).push(x.id);db[k]=db[k].filter(y=>y.id!==x.id);persist()}}
-
-/* বিল */
-page('bills','<h3>নতুন বিল</h3>'+field('blName','নাম','text')+field('blAmount','টাকা','number')+field('blCat','খাত','select')+field('blWallet','ওয়ালেট','select')+field('blDay','প্রতি মাসের তারিখ (১-৩১)','number')+field('blNote','বিবরণ','text')+'<button type="button" id="blSave">বিল যোগ করুন</button>');
-const blList=page('bills','');
-const cal=page('bills','<div class="row"><button type="button" class="outline tiny" id="calPrev">‹</button><b id="calTitle"></b><button type="button" class="outline tiny" id="calNext">›</button></div><div id="calGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-top:8px;text-align:center;font-size:11px"></div>');
-let calM=monthKey(new Date());
-const billTx=(b,m)=>allTx().filter(t=>t.billId===b.id&&t.billMonth===m);
-function billSet(b,m){
-  if(billTx(b,m).length)return;
-  pay({billId:b.id,billMonth:m},b.amount,b.category,b.name,b.wallet);
-}
-$('blSave').onclick=()=>{
-  const name=$('blName').value.trim(),amount=+$('blAmount').value,d=+$('blDay').value;
-  if(!name||!(amount>0)||!(Number.isInteger(d)&&d>=1&&d<=31))return alert('নাম, টাকা ও তারিখ ঠিকভাবে লিখুন।');
-  L('bills').push({id:'bl'+Date.now(),p:db.active,name,amount,category:$('blCat').value,wallet:$('blWallet').value,dueDay:d,autoRenew:true,paidMonths:[],since:monthKey(new Date()),notes:$('blNote').value.trim()});
-  ['blName','blAmount','blDay','blNote'].forEach(i=>$(i).value='');persist();
-};
-$('calPrev').onclick=()=>{calM=addM(calM,-1);draw()};
-$('calNext').onclick=()=>{calM=addM(calM,1);draw()};
-function drawBills(){
-  const now=monthKey(new Date()),list=mine('bills');
-  blList.replaceChildren(E('h3','এই মাসের বিল'));
-  if(!list.length)blList.append(E('div','কোনো বিল যোগ করা হয়নি।','muted'));
-  list.forEach(b=>{
-    const done=billTx(b,now),box=E('div',null,'debt-item');
-    box.append(row(E('span',b.name),E('b',money(b.amount))),E('div','তারিখ '+dmy(dayIn(now,b.dueDay))+(b.notes?' · '+b.notes:''),'muted'),
-      row(done.length?E('b','দেওয়া হয়েছে','green'):btn('পেইড করুন',()=>billSet(b,now)),
-      ...(done.length?[btn('পেইড আনডু',()=>removeTx(done.map(t=>t.id)),'outline tiny')]:[]),btn('×',()=>removeItem('bills',b),'danger tiny')));
-    blList.append(box);
-  });
-  $('calTitle').textContent=new Date(+calM.slice(0,4),+calM.slice(5)-1,1).toLocaleDateString('bn-BD',{month:'long',year:'numeric'});
-  const g=$('calGrid');g.replaceChildren(...['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'].map(d=>E('b',d)));
-  for(let i=new Date(+calM.slice(0,4),+calM.slice(5)-1,1).getDay();i>0;i--)g.append(E('div'));
-  const last=+dayIn(calM,31).slice(8);
-  for(let d=1;d<=last;d++){
-    const c=E('div',d.toLocaleString('bn-BD'));c.style.cssText='min-height:42px;border:1px solid #8884;border-radius:8px;overflow:hidden';
-    list.filter(b=>calM>=(b.since||calM)&&+dayIn(calM,b.dueDay).slice(8)===d).forEach(b=>{
-      const n=E('div',b.name);n.style.cssText='color:#fff;white-space:nowrap;overflow:hidden;background:'+(billTx(b,calM).length?'#0d7056':dayIn(calM,d)<=today_()?'#c0392b':'#888');
-      c.append(n);
-    });
-    g.append(c);
-  }
-}
-
-/* কিস্তি */
-page('installments','<h3>নতুন কিস্তি / ঋণ</h3>'+field('inName','নাম','text')+field('inTotal','মোট টাকা','number')+field('inMonthly','মাসিক কিস্তি','number')+field('inMonths','কত মাসের','number')+field('inStart','প্রথম কিস্তির তারিখ','date')+field('inLender','ঋণদাতা','text')+field('inWallet','ওয়ালেট','select')+'<button type="button" id="inSave">কিস্তি যোগ করুন</button>');
-const inList=page('installments','');
-$('inSave').onclick=()=>{
-  const name=$('inName').value.trim(),total=+$('inTotal').value,monthly=+$('inMonthly').value,months=+$('inMonths').value,start=$('inStart').value;
-  if(!name||!(total>0)||!(monthly>0)||!(Number.isInteger(months)&&months>0)||!start)return alert('সব ঘর ঠিকভাবে পূরণ করুন।');
-  L('installments').push({id:'in'+Date.now(),p:db.active,name,totalAmount:total,monthlyAmount:monthly,startDate:start,months,paidMonths:[],lender:$('inLender').value.trim(),wallet:$('inWallet').value,notes:''});
-  ['inName','inTotal','inMonthly','inMonths','inStart','inLender'].forEach(i=>$(i).value='');persist();
-};
-function state(x){
-  const paid=allTx().filter(t=>t.instId===x.id).reduce((s,t)=>s+Number(t.amount),0);
-  const left=Math.max(0,Math.round((x.totalAmount-paid)*100)/100);
-  const done=left?Math.min(x.months-1,Math.floor((paid+.001)/x.monthlyAmount)):x.months;
-  const month=addM(x.startDate.slice(0,7),Math.min(done,x.months-1));
-  const due=dayIn(month,+x.startDate.slice(8));
-  const need=done>=x.months-1?left:Math.min(left,Math.round(((done+1)*x.monthlyAmount-paid)*100)/100);
-  return {paid,left,done,month,due,need};
-}
-function drawInst(){
-  inList.replaceChildren(E('h3','চলমান কিস্তি'));
-  if(!mine('installments').length)inList.append(E('div','কোনো কিস্তি যোগ করা হয়নি।','muted'));
-  mine('installments').forEach(x=>{
-    const s=state(x),box=E('div',null,'debt-item'),bar=E('div'),fill=E('div');bar.style.cssText='height:8px;background:#8883;border-radius:8px;overflow:hidden';fill.style.cssText='height:100%;background:#0d7056';
-    fill.style.width=Math.min(100,s.paid/x.totalAmount*100)+'%';bar.append(fill);
-    box.append(row(E('span',x.name+(x.lender?' ('+x.lender+')':'')),E('b','বাকি '+money(s.left),'red')),bar,
-      E('div',money(s.paid)+' / '+money(x.totalAmount)+(s.left?' · বাকি কিস্তি '+(x.months-s.done)+'টি · পরের '+(s.done+1)+' নং: '+dmy(s.due):' · পুরো শোধ'),'muted'));
-    const act=[];
-    if(s.left){
-      const inp=E('input',null,'field');inp.type='number';inp.value=s.need;inp.style.cssText='margin:0;flex:1;min-width:80px';
-      act.push(inp,btn('কিস্তি দিন',()=>{
-        const a=+inp.value;if(!(a>0)||a>s.left)return alert('সঠিক পরিমাণ লিখুন।');
-        pay({instId:x.id,instMonth:s.month},a,'কিস্তি',x.name+' · কিস্তি '+(s.done+1),x.wallet);
-      }));
-    }
-    const last=allTx().filter(t=>t.instId===x.id).pop();
-    if(last)act.push(btn('শেষ পেমেন্ট আনডু',()=>removeTx([last.id]),'outline tiny'));
-    act.push(btn('×',()=>removeItem('installments',x),'danger tiny'));
-    box.append(row(...act));inList.append(box);
-  });
-}
-
-/* সাজেশন */
-const chips=row();$('category').after(chips);
-const dl=E('datalist');dl.id='noteSuggestions';document.body.append(dl);$('note').setAttribute('list',dl.id);
-function drawChips(){
-  const recent=[...allTx()].sort((a,b)=>(b.date||'').localeCompare(a.date||'')),q=$('note').value.trim().toLowerCase();
-  const match=q.length>1?recent.filter(t=>(t.note||'').toLowerCase().includes(q)).map(t=>t.category):[];
-  chips.replaceChildren(...[...new Set([...match,...recent.map(t=>t.category)])].filter(Boolean).slice(0,5).map(c=>btn(c,()=>$('category').value=c,'outline tiny')));
-  dl.replaceChildren(...[...new Set(recent.map(t=>t.note).filter(Boolean))].map(v=>{const o=E('option');o.value=v;return o}));
-}
-$('note').addEventListener('input',drawChips);
-
-/* নোটিফিকেশন */
-const np=page('more','<h3>নোটিফিকেশন সেটিংস</h3><button type="button" id="ntOn">নোটিফিকেশন চালু করুন</button><div id="ntState" class="muted"></div><label><input type="checkbox" data-n="bill"> বিলের রিমাইন্ডার</label><br><label><input type="checkbox" data-n="inst"> কিস্তির রিমাইন্ডার</label><br><label><input type="checkbox" data-n="budget"> বাজেট সীমা ছাড়ালে</label>');
-const can=()=>'Notification' in window;
-$('ntOn').onclick=async()=>{try{if(can())await Notification.requestPermission()}catch(e){}draw();check()};
-np.querySelectorAll('[data-n]').forEach(c=>c.onchange=()=>{(db.notifSettings=db.notifSettings||{})[c.dataset.n]=c.checked;persist()});
-let busy=false;
-async function check(){
-  if(busy||!can()||Notification.permission!=='granted'||!navigator.serviceWorker)return;
-  busy=true;
-  try{
-    const reg=await navigator.serviceWorker.ready,s=db.notifSettings||{},now=today_(),m=now.slice(0,7),due=[];
-    if(s.bill!==false)mine('bills').forEach(b=>{if(dayIn(m,b.dueDay)<=now&&!billTx(b,m).length)due.push([b.id,'বিল বাকি: '+b.name,money(b.amount),'bills'])});
-    if(s.inst!==false)mine('installments').forEach(x=>{const st=state(x);if(st.left&&st.due<=now)due.push([x.id,'কিস্তি বাকি: '+x.name,money(st.need),'installments'])});
-    const budget=+db.budgets[active().id+'_'+m]||0,spent=allTx().filter(t=>t.type==='expense'&&t.currency==='BDT'&&(t.date||'').startsWith(m)).reduce((a,t)=>a+Number(t.amount),0);
-    if(s.budget!==false&&budget&&spent>budget)due.push(['budget_'+active().id,'বাজেট ছাড়িয়ে গেছে',money(spent)+' / '+money(budget),'more']);
-    const sent=JSON.parse(localStorage.getItem('notifLastSent')||'{}');
-    for(const [id,title,body,p] of due){
-      if(sent[id]===now)continue;
-      await reg.showNotification(title,{body,tag:id,data:{page:p}});sent[id]=now;
-    }
-    localStorage.setItem('notifLastSent',JSON.stringify(sent));
-  }catch(e){}
-  busy=false;
-}
-if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='notif-click')goPage(e.data.page)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();check()}});
-setInterval(check,30*60*1000);
-
-/* ধার-দেনা: আলাদা লাইন + ব্যালেন্স */
-function debtFlow(){
-  let before=0,now=0;
-  mine('debts').forEach(d=>{
-    const sign=d.type==='pay'?1:-1;
-    [[d.date,sign*d.amount],...(d.payments||[]).map(p=>[p.date,-sign*p.amount])].forEach(([date,v])=>{
-      const m=(date||'').slice(0,7);if(m<shownMonth)before+=Number(v);else if(m===shownMonth)now+=Number(v);
-    });
-  });
-  return {before,now};
-}
-function drawDebt(){
-  const f=debtFlow(),net=a=>a.reduce((s,t)=>s+(t.currency==='BDT'?(t.type==='income'?1:-1)*Number(t.amount):0),0);
-  const before=net(allTx().filter(t=>(t.date||'').slice(0,7)<shownMonth))+f.before;
-  const hand=before+net(allTx().filter(t=>(t.date||'').slice(0,7)===shownMonth))+f.now;
-  const sg=v=>(v<0?'−':'+')+money(Math.abs(v)),hide=localStorage.getItem('myhisab_hide');
-  $('balance').textContent=money(hand);
-  $('monthBalanceLabel').textContent='হাতে আছে (আগের জের '+money(before)+', ধার-দেনা '+sg(f.now)+')';
-  $('hCarry').textContent=hide?'হাতে আছে ৳ ••••':'আগের জের '+money(before)+' · ধার-দেনা '+sg(f.now)+' · হাতে আছে '+money(hand);
-}
-
-function fill(id,values){const s=$(id),keep=s.value;s.replaceChildren(...values.map(([v,t])=>{const o=E('option',t);o.value=v;return o}));if(values.some(v=>v[0]===keep))s.value=keep}
-function draw(){
-  fill('blCat',[...$('category').options].map(o=>[o.value,o.value]));
-  fill('blWallet',Object.entries(ACCOUNTS));fill('inWallet',Object.entries(ACCOUNTS));
-  mine('bills').forEach(b=>b.paidMonths=[...new Set(allTx().filter(t=>t.billId===b.id).map(t=>t.billMonth))]);
-  mine('installments').forEach(x=>x.paidMonths=allTx().filter(t=>t.instId===x.id).map(t=>({month:t.instMonth,amount:t.amount,date:t.date,wallet:t.account,txnId:t.id})));
-  drawBills();drawInst();drawChips();drawDebt();
-  np.querySelectorAll('[data-n]').forEach(c=>c.checked=(db.notifSettings||{})[c.dataset.n]!==false);
-  const p=can()?Notification.permission:'unsupported';
-  $('ntState').textContent={granted:'অনুমতি: দেওয়া আছে',denied:'অনুমতি: বন্ধ। ব্রাউজারের সাইট সেটিংস থেকে চালু করুন।',default:'অনুমতি: এখনো দেওয়া হয়নি',unsupported:'এই ব্রাউজারে নোটিফিকেশন নেই।'}[p];
-}
-const old=render;render=function(){old();draw();check()};
-
-/* হোম বোতাম */
-const grid=main.querySelector('.quick');
-[['bills','বিল','🧾'],['installments','কিস্তি','📅']].forEach(([p,t,i])=>{const b=btn('',()=>goPage(p),'');b.className='';const s=E('span',i);s.style.fontSize='20px';b.append(s,t);grid.append(b)});
-render();
+ const main=document.querySelector('main.app'); if(!main)return;
+ db.accounts=db.accounts||{};db.accountBook=db.accountBook||{};[['mfs_bkash','বিকাশ (MFS)'],['mfs_nagad','নগদ (MFS)'],['mfs_rocket','রকেট'],['mfs_upay','উপায়']].forEach(([k,v])=>{if(!db.accounts[k])db.accounts[k]=v;if(!db.accountBook[k])db.accountBook[k]=active().id});
+ const el=(tag,attrs={},html='')=>{const n=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>{if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);else n.setAttribute(k,v)});if(html)n.innerHTML=html;return n};
+ const panel=(id,title)=>{const n=el('section',{class:'panel',id});n.dataset.page=id; n.append(el('h3',{},title));main.append(n);return n};
+ const pages={};
+ pages.bills=panel('bills','বিল ক্যালেন্ডার');
+ pages.installments=panel('installments','কিস্তি ও ঋণ ট্র্যাকার');
+ pages.goals=panel('goals','লক্ষ্য ভিত্তিক সঞ্চয়');
+ pages.mfs=panel('mfs','MFS চার্জ ট্র্যাকার');
+ const moreNotif=el('section',{class:'panel',id:'notifPanel'} ,'<h3>নোটিফিকেশন সেটিংস</h3><div id="notifPermission" class="muted"></div><button id="notifEnable">নোটিফিকেশন চালু করুন</button><div id="notifOptions" style="margin-top:10px"></div><div class="notice" style="margin-top:8px">ব্রাউজারে নোটিফিকেশন অনুমতি বন্ধ থাকলে নোটিফিকেশন পাঠানো যাবে না।</div>');
+ const moreBox=document.querySelector('[data-page="more"]'); if(moreBox)moreBox.append(moreNotif);
+ const mk=(tag,attrs={},text='')=>el(tag,attrs,text);
+ const esc=v=>String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+ const field=(label,id,type='text',placeholder='')=>{let w=el('div');w.append(mk('label',{class:'label',for:id},label),mk('input',{class:'field',id,type,placeholder}));return w};
+ const selectField=(label,id,opts)=>{let w=el('div');w.append(mk('label',{class:'label',for:id},label));let s=mk('select',{class:'field',id});opts.forEach(([v,t])=>s.append(mk('option',{value:v},t)));w.append(s);return w};
+ const walletOptions=()=>Object.entries({...ACCOUNTS,...(db.accounts||{})}).map(([k,v])=>[k,typeof v==='string'?v:(v.name||k)]);
+ const profileData=k=>db[k].filter(x=>x.p===active().id);
+ const addTransaction=(type,amount,category,note,account,extra={})=>{let t={id:'t'+Date.now()+Math.random().toString(36).slice(2,6),type,currency:'BDT',amount:Number(amount),category,date:localDate(new Date()),note,account,...extra};active().transactions.push(t);return t};
+ const addTransfer=(from,to,amount,note)=>{db.transfers=db.transfers||[];db.transfers.push({id:'tr'+Date.now()+Math.random().toString(36).slice(2,5),p:active().id,from,to,amount:Number(amount),date:localDate(new Date()),note});};
+ const todayKey=()=>monthKey(new Date());
+ // Navigation integration: keep the existing bottom navigation unchanged.
+ const quick=document.querySelector('.quick');
+ if(quick){[['bills','বিল','▤'],['installments','কিস্তি','◷'],['goals','লক্ষ্য','◎'],['mfs','MFS','৳']].forEach(([p,t,ico])=>{let b=mk('button',{'data-do':p},'<span style="font-size:20px">'+ico+'</span>'+t);b.addEventListener('click',()=>window.goPage(p));quick.append(b)});}
+ const oldGo=window.goPage; window.goPage=function(p,...args){if(oldGo)oldGo(p,...args);else{main.querySelectorAll(':scope>[data-page]').forEach(n=>n.classList.toggle('on',n.dataset.page===p));} if(pages[p])renderExtra();};
+ // Bills UI
+ pages.bills.append(mk('div',{class:'notice'},'মাসিক বিল যোগ করুন। পেইড করলে ওই তারিখে খরচের লেনদেন তৈরি হবে।'));
+ let bf=el('div',{class:'panel',style:'margin:8px 0;background:#f8fbf9'});
+ [['বিলের নাম','billName','text'],['টাকা','billAmount','number'],['প্রতি মাসের তারিখ (১–৩১)','billDay','number'],['বিবরণ','billNotes','text']].forEach(a=>bf.append(field(...a)));
+ bf.append(selectField('খাত','billCategory',[['বিল','বিল'],['বাসা ভাড়া','বাসা ভাড়া'],['বিদ্যুৎ','বিদ্যুৎ'],['গ্যাস','গ্যাস'],['পানি','পানি'],['ইন্টারনেট','ইন্টারনেট']]));bf.append(selectField('ওয়ালেট','billWallet',walletOptions()));
+ let renew=mk('label',{class:'row',style:'justify-content:flex-start;margin:6px 0'},'<input id="billRenew" type="checkbox" checked> প্রতি মাসে পুনরাবৃত্তি');bf.append(renew);let bsave=mk('button',{},'বিল যোগ করুন');bf.append(bsave);pages.bills.append(bf);
+ let billMonth=shownMonth, billCal=mk('div',{id:'billCalendar'}),billList=mk('div',{id:'billList'});let bnav=mk('div',{class:'row'},'<button class="outline" id="billPrev">‹</button><b id="billMonthName"></b><button class="outline" id="billNext">›</button>');pages.bills.append(bnav,billCal,billList);
+ const billPaid=(b,m)=>Array.isArray(b.paidMonths)&&b.paidMonths.includes(m);
+ const billTxn=(b,m)=>active().transactions.find(t=>t.billId===b.id&&t.billMonth===m);
+ bsave.onclick=()=>{let name=$('billName').value.trim(),amount=Number($('billAmount').value),day=Number($('billDay').value);if(!name||!(amount>0)||day<1||day>31)return alert('নাম, সঠিক টাকা ও ১–৩১ তারিখ দিন');db.bills.push({id:'b'+Date.now(),p:active().id,name,amount,category:$('billCategory').value,wallet:$('billWallet').value,dueDay:day,autoRenew:$('billRenew').checked,paidMonths:[],notes:$('billNotes').value});['billName','billAmount','billDay','billNotes'].forEach(i=>$(i).value='');persist();};
+ $('billPrev').onclick=()=>{let d=new Date(billMonth+'-01T12:00:00');d.setMonth(d.getMonth()-1);billMonth=monthKey(d);renderExtra()};$('billNext').onclick=()=>{let d=new Date(billMonth+'-01T12:00:00');d.setMonth(d.getMonth()+1);billMonth=monthKey(d);renderExtra()};
+ // Installments
+ pages.installments.append(mk('div',{class:'notice'},'কিস্তির আংশিক পরিশোধও সংরক্ষণ হবে এবং ওয়ালেট থেকে বাদ যাবে।'));
+ let inf=el('div',{class:'panel',style:'margin:8px 0;background:#f8fbf9'});
+ [['নাম','insName','text'],['মোট টাকা','insTotal','number'],['মাসিক কিস্তি','insMonthly','number'],['কত মাসের','insMonths','number'],['শুরুর তারিখ','insStart','date'],['ঋণদাতা','insLender','text']].forEach(a=>inf.append(field(...a)));
+ inf.append(selectField('ওয়ালেট','insWallet',walletOptions()),field('বিবরণ','insNotes'));let isave=mk('button',{},'কিস্তি যোগ করুন');inf.append(isave);pages.installments.append(inf,mk('div',{id:'installmentList'}));
+ isave.onclick=()=>{let name=$('insName').value.trim(),total=Number($('insTotal').value),monthly=Number($('insMonthly').value),months=Number($('insMonths').value),start=$('insStart').value;if(!name||!(total>0)||!(monthly>0)||!(months>0)||!start)return alert('সব তথ্য সঠিকভাবে দিন');db.installments.push({id:'i'+Date.now(),p:active().id,name,totalAmount:total,monthlyAmount:monthly,startDate:start,months,lender:$('insLender').value,notes:$('insNotes').value,wallet:$('insWallet').value,paidMonths:[]});persist();['insName','insTotal','insMonthly','insMonths','insStart','insLender','insNotes'].forEach(i=>$(i).value='');};
+ // Goals
+ pages.goals.append(mk('div',{class:'notice'},'লক্ষ্যের টাকা আলাদা ভার্চুয়াল ওয়ালেটে রাখা হবে; জমা ও উত্তোলন মূল ওয়ালেটের ব্যালেন্সে প্রতিফলিত হবে।'));
+ let gf=el('div',{class:'panel',style:'margin:8px 0;background:#f8fbf9'});[['লক্ষ্যের নাম','goalName','text'],['টার্গেট টাকা','goalTarget','number'],['ডেডলাইন','goalDeadline','date']].forEach(a=>gf.append(field(...a)));gf.append(selectField('কোন ওয়ালেট থেকে','goalWallet',walletOptions()));let gsave=mk('button',{},'লক্ষ্য তৈরি করুন');gf.append(gsave);pages.goals.append(gf,mk('div',{id:'goalList'}));
+ gsave.onclick=()=>{let name=$('goalName').value.trim(),target=Number($('goalTarget').value),deadline=$('goalDeadline').value;if(!name||!(target>0)||!deadline)return alert('নাম, টার্গেট ও ডেডলাইন দিন');db.goals.push({id:'g'+Date.now(),p:active().id,name,target,deadline,wallet:$('goalWallet').value,deposits:[],withdrawals:[]});persist();['goalName','goalTarget','goalDeadline'].forEach(i=>$(i).value='');};
+ // MFS
+ pages.mfs.append(mk('div',{class:'notice'},'প্রাথমিক রেটগুলো সম্পাদনাযোগ্য; ক্যাশআউটের আগে আপনার অ্যাপের বর্তমান চার্জ যাচাই করুন।'));
+ let calc=el('div',{class:'panel',style:'margin:8px 0;background:#f8fbf9'});calc.append(selectField('প্রোভাইডার','mfsProvider',(db.mfsRates||[]).map(x=>[x.provider,x.provider])),field('ক্যাশ আউটের টাকা','mfsAmount','number'));calc.append(mk('label',{class:'row',style:'justify-content:flex-start'},'<input id="mfsPriyo" type="checkbox"> Priyo / বিশেষ রেট'));calc.append(mk('div',{id:'mfsCalcResult',class:'muted'}),mk('button',{id:'mfsCalc'},'চার্জ হিসাব'),mk('button',{id:'mfsAdd',class:'outline',style:'margin-left:6px'},'ক্যাশ আউট যোগ'));pages.mfs.append(calc,mk('div',{id:'mfsMonthTotal',class:'panel'}),mk('div',{id:'mfsRateCards'}));
+ const calcMfs=()=>{let r=db.mfsRates.find(x=>x.provider===$('mfsProvider').value),a=Number($('mfsAmount').value);if(!r||!(a>0))return null;let x=r.ranges.find(z=>a>=Number(z.min||0)&&a<=Number(z.max||Infinity))||r.ranges[0],rate=$('mfsPriyo').checked?Number(x.priyoRate):Number(x.regularRate),fee=x.rateType==='flat'?rate:a*rate/100;return {amount:a,fee,total:a+fee,rate,provider:r.provider}};
+ $('mfsCalc').onclick=()=>{let x=calcMfs();$('mfsCalcResult').textContent=x?'চার্জ '+money(x.fee)+' · মোট কাটবে '+money(x.total):'সঠিক টাকা লিখুন'};
+ $('mfsAdd').onclick=()=>{let x=calcMfs();if(!x)return alert('সঠিক টাকা লিখুন');if(!confirm(x.provider+' ক্যাশআউট '+money(x.amount)+' + চার্জ '+money(x.fee)+' = '+money(x.total)+' খরচ হিসেবে যোগ করবেন?'))return;addTransaction('expense',x.total,'MFS ক্যাশআউট',x.provider+' ক্যাশআউট '+money(x.amount)+' + চার্জ '+money(x.fee),({'বিকাশ':'mfs_bkash','নগদ':'mfs_nagad','রকেট':'mfs_rocket','উপায়':'mfs_upay'}[$('mfsProvider').value]||'cash'),{mfsPrincipal:x.amount,mfsFee:x.fee});persist();};
+ function renderMfs(){let box=$('mfsRateCards');box.innerHTML='';(db.mfsRates||[]).forEach((r,idx)=>{let card=mk('div',{class:'panel'});card.append(mk('div',{class:'row'},'<b>'+r.provider+'</b><button class="outline tiny" data-edit-rate="'+idx+'">রেট এডিট</button><button class="outline tiny" data-ai-rate="'+idx+'">AI দিয়ে আপডেট</button>'));r.ranges.forEach(z=>card.append(mk('div',{class:'muted'},'সাধারণ: '+z.regularRate+(z.rateType==='percent'?'%':' টাকা')+' · Priyo: '+z.priyoRate+(z.rateType==='percent'?'%':' টাকা'))));box.append(card)});box.querySelectorAll('[data-edit-rate]').forEach(b=>b.onclick=()=>{let r=db.mfsRates[Number(b.dataset.editRate)],z=r.ranges[0];let regular=prompt(r.provider+' সাধারণ রেট',z.regularRate),priyo=prompt('Priyo রেট',z.priyoRate);if(regular!==null&&priyo!==null&&Number(regular)>=0&&Number(priyo)>=0){z.regularRate=Number(regular);z.priyoRate=Number(priyo);persist()}});box.querySelectorAll('[data-ai-rate]').forEach(b=>b.onclick=async()=>{let r=db.mfsRates[Number(b.dataset.aiRate)];if(!window.AI||!window.AI.gemini)return alert('Gemini AI এখন প্রস্তুত নয়।');try{let out=await window.AI.gemini('বাংলাদেশে '+r.provider+'-এর বর্তমান ক্যাশআউট চার্জ রেট দাও JSON: {ranges:[{min,max,regularRate,priyoRate,rateType}]}',{json:true,system:'শুধু JSON দাও। বর্তমান নির্ভরযোগ্য তথ্য না জানলে অনুমান না করে তা স্পষ্ট করো।',maxTokens:500,temperature:0.1});let data=typeof out==='string'?JSON.parse(out):out;if(!data.ranges||!confirm('AI-এর দেওয়া রেট ব্যবহার করবেন?\n'+JSON.stringify(data.ranges)))return;r.ranges=data.ranges;persist()}catch(e){alert('রেট পড়া যায়নি: '+e.message)}})};
+ // notification settings and engine
+ const notifDefaults={enabled:true,bills:true,installments:true,goals:true,budget:true};db.notifSettings={...notifDefaults,...(db.notifSettings||{})};
+ const notifLabels={enabled:'নোটিফিকেশন চালু',bills:'বিলের রিমাইন্ডার',installments:'কিস্তির রিমাইন্ডার',goals:'লক্ষ্যের ডেডলাইন',budget:'বাজেট সীমা ছাড়ালে'};
+ function renderNotif(){let perm=('Notification'in window)?Notification.permission:'unsupported';$('notifPermission').textContent='পারমিশন অবস্থা: '+({granted:'অনুমতি দেওয়া আছে',denied:'অনুমতি বন্ধ — ব্রাউজার সেটিংস থেকে চালু করুন',default:'এখনো অনুমতি দেওয়া হয়নি',unsupported:'এই ব্রাউজারে নোটিফিকেশন নেই'}[perm]||perm);let box=$('notifOptions');box.innerHTML='';Object.entries(notifLabels).forEach(([k,v])=>{let l=mk('label',{class:'row',style:'justify-content:flex-start;padding:5px 0'},'<input type="checkbox" data-notif="'+k+'"> '+v);l.querySelector('input').checked=!!db.notifSettings[k];l.querySelector('input').onchange=e=>{db.notifSettings[k]=e.target.checked;persist()};box.append(l)})}
+ renderNotif();
+ $('notifEnable').onclick=async()=>{if(!('Notification'in window)){renderNotif();return}try{await Notification.requestPermission()}catch(e){}renderNotif();checkNotifications()};
+ const sentMap=()=>{try{return JSON.parse(localStorage.getItem('notifLastSent')||'{}')}catch(e){return {}}};
+ async function sendNotice(key,title,body,page){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let map=sentMap(),day=localDate(new Date());if(map[key]===day)return;map[key]=day;localStorage.setItem('notifLastSent',JSON.stringify(map));let payload={title,body,page};try{let reg=await navigator.serviceWorker?.ready;if(reg&&reg.active){reg.active.postMessage({type:'MYHISAB_NOTIFICATION',...payload})}else{let n=new Notification(title,{body,tag:key});n.onclick=()=>{window.focus();window.goPage(page);n.close()}}}catch(e){try{new Notification(title,{body})}catch(_){}}}
+ function checkNotifications(){if(!db.notifSettings.enabled||!('Notification'in window)||Notification.permission!=='granted')return;let today=localDate(new Date()),month=today.slice(0,7);if(db.notifSettings.bills)profileData('bills').forEach(b=>{let day=Math.min(Number(b.dueDay)||1,new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()),due=month+'-'+String(day).padStart(2,'0');if(due<=today&&!billPaid(b,month))sendNotice('bill_'+b.id+'_'+month,'বিলের রিমাইন্ডার',b.name+' · '+money(b.amount)+' এখনো দেওয়া হয়নি','bills')});if(db.notifSettings.installments)profileData('installments').forEach(x=>{let n=installmentNumber(x,today);if(n>0&&n<=x.months){let m=month;if(!(x.paidMonths||[]).some(v=>v.month===m&&Number(v.amount)>=Math.min(x.monthlyAmount,x.totalAmount))){let due=installmentDue(x,n);if(due<=today)sendNotice('ins_'+x.id+'_'+m,'কিস্তির রিমাইন্ডার',x.name+' · কিস্তি '+n+' · '+money(x.monthlyAmount),'installments')}}});if(db.notifSettings.goals)profileData('goals').forEach(g=>{let days=Math.ceil((new Date(g.deadline+'T23:59:59')-new Date(today+'T00:00:00'))/86400000);let bal=goalBalance(g);if(days<=3&&days>=0&&bal<g.target)sendNotice('goal_'+g.id+'_'+today,'লক্ষ্যের ডেডলাইন',g.name+' পূরণে '+days+' দিন বাকি','goals');if(days<0&&bal<g.target)sendNotice('goalover_'+g.id+'_'+today,'লক্ষ্যের সময় পার',g.name+' এখনো পূরণ হয়নি','goals')});if(db.notifSettings.budget){let budget=Number(db.budgets[active().id+'_'+month]||0),spent=active().transactions.filter(x=>x.currency==='BDT'&&x.type==='expense'&&x.date.slice(0,7)===month).reduce((s,x)=>s+Number(x.amount),0);if(budget&&spent>budget)sendNotice('budget_'+active().id+'_'+month,'বাজেট সীমা অতিক্রম', 'এই মাসের খরচ '+money(spent)+' · বাজেট '+money(budget),'home')}}
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='MYHISAB_OPEN_PAGE'&&e.data.page)window.goPage(e.data.page)});
+ // Calculate installments and goal balances
+ function installmentNumber(x,ymd){let start=new Date(x.startDate+'T12:00:00'),now=new Date(ymd+'T12:00:00');return Math.max(0,(now.getFullYear()-start.getFullYear())*12+now.getMonth()-start.getMonth()+1)}
+ function installmentDue(x,n){let start=new Date(x.startDate+'T12:00:00'),day=start.getDate(),first=new Date(start.getFullYear(),start.getMonth()+n-1,1,12);first.setDate(Math.min(day,new Date(first.getFullYear(),first.getMonth()+1,0).getDate()));return localDate(first)}
+ function goalBalance(g){return (g.deposits||[]).reduce((s,x)=>s+Number(x.amount),0)-(g.withdrawals||[]).reduce((s,x)=>s+Number(x.amount),0)}
+ function renderExtra(){let mine=profileData('bills');billCal.innerHTML='';let d=new Date(billMonth+'-01T12:00:00'),year=d.getFullYear(),mo=d.getMonth(),days=new Date(year,mo+1,0).getDate(),first=new Date(year,mo,1).getDay();$('billMonthName').textContent=d.toLocaleDateString('bn-BD',{month:'long',year:'numeric'});let grid=mk('div',{style:'display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0'});['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'].forEach(x=>grid.append(mk('div',{class:'muted',style:'text-align:center'},x)));for(let i=0;i<first;i++)grid.append(mk('div'));for(let day=1;day<=days;day++){let items=mine.filter(b=>Number(b.dueDay)===day),cell=mk('div',{style:'min-height:48px;border-radius:8px;padding:4px;text-align:center;background:'+(items.length?(items.every(b=>billPaid(b,billMonth))?'#dff5e9':billMonth===todayKey()&&day>=new Date().getDate()?'#edf1ef':'#fde7e7'):'#f7f9f8')},'<b>'+day+'</b>');if(items.length)cell.title=items.map(b=>b.name).join(', ');grid.append(cell)}billCal.append(mk('b',{},'মাসের ক্যালেন্ডার'),grid);billList.innerHTML='';mine.forEach(b=>{let paid=billPaid(b,billMonth),txn=billTxn(b,billMonth),item=mk('div',{class:'txn'}),info=mk('div');info.append(mk('b',{},b.name),mk('div',{class:'muted'},money(b.amount)+' · প্রতি মাসের '+b.dueDay+' তারিখ · '+(paid?'এই মাসে দেওয়া হয়েছে':'এখনো বাকি')));let actions=mk('div',{class:'txn-actions'});if(!paid){let btn=mk('button',{class:'tiny'},'পেইড');btn.onclick=()=>{let t=addTransaction('expense',b.amount,b.category||'বিল','বিল: '+b.name,b.wallet||'cash',{billId:b.id,billMonth});b.paidMonths=[...(b.paidMonths||[]),billMonth];persist()};actions.append(btn)}else{actions.append(mk('b',{class:'green'},'✓ পেইড'));let undo=mk('button',{class:'outline tiny'},'পেইড আনডু');undo.onclick=()=>{if(!confirm('এই বিলের তৈরি খরচের লেনদেন মুছবেন?'))return;if(txn)active().transactions=active().transactions.filter(t=>t.id!==txn.id);b.paidMonths=b.paidMonths.filter(m=>m!==billMonth);persist()};actions.append(undo)}let del=mk('button',{class:'danger tiny'},'×');del.onclick=()=>{if(confirm('বিলটি মুছবেন?')){db.bills=db.bills.filter(x=>x.id!==b.id);persist()}};actions.append(del);item.append(info,actions);billList.append(item)});if(!mine.length)billList.textContent='এখনো কোনো বিল যোগ করা হয়নি।';
+ let ins=profileData('installments'),ib=$('installmentList');ib.innerHTML='';ins.forEach(x=>{let paid=(x.paidMonths||[]).reduce((s,v)=>s+Number(v.amount),0),count=(x.paidMonths||[]).filter(v=>Number(v.amount)>0).length,remain=Math.max(0,Number(x.totalAmount)-paid),n=installmentNumber(x,localDate(new Date())),due=installmentDue(x,Math.max(1,n));let item=mk('div',{class:'panel'});item.append(mk('div',{class:'row'},'<b>'+esc(x.name)+'</b><b>'+money(remain)+' বাকি</b>'),mk('div',{class:'muted'},'কিস্তি '+count+'/'+x.months+' · পরবর্তী: '+dmy(due)+' · '+(x.lender||'ঋণদাতা উল্লেখ নেই')));let bar=mk('div',{class:'bar'});bar.append(mk('span',{style:'width:'+Math.min(100,paid/Math.max(1,x.totalAmount)*100)+'%'}));item.append(bar);let actions=mk('div',{class:'row'});let amount=mk('input',{class:'field',type:'number',min:'0.01',step:'0.01',placeholder:'এই মাসে কত দেবেন',style:'margin:0'});let pay=mk('button',{class:'tiny'},'এই মাসের কিস্তি দিন');pay.onclick=()=>{let a=Number(amount.value)||Number(x.monthlyAmount);if(!(a>0)||a>remain)return alert('সঠিক পরিমাণ দিন');let m=todayKey();if((x.paidMonths||[]).some(v=>v.month===m))return alert('এই মাসে ইতিমধ্যে কিস্তি দেওয়া হয়েছে।');let num=Math.min(x.months,n||1),t=addTransaction('expense',a,'কিস্তি',x.name+' · কিস্তি '+num,x.wallet||'cash',{installmentId:x.id,installmentMonth:m});x.paidMonths.push({month:m,amount:a,date:localDate(new Date()),wallet:x.wallet||'cash',txnId:t.id});persist()};actions.append(amount,pay);let del=mk('button',{class:'danger tiny'},'মুছুন');del.onclick=()=>{if(confirm('কিস্তির হিসাব মুছবেন?')){db.installments=db.installments.filter(y=>y.id!==x.id);persist()}};item.append(actions,del);ib.append(item)});if(!ins.length)ib.textContent='এখনো কোনো কিস্তি যোগ করা হয়নি।';
+ let goals=profileData('goals'),gb=$('goalList');gb.innerHTML='';goals.forEach(g=>{let bal=goalBalance(g),left=Math.max(0,g.target-bal),days=Math.ceil((new Date(g.deadline+'T23:59:59')-new Date(localDate(new Date())+'T00:00:00'))/86400000),daily=days>0?left/days:left,item=mk('div',{class:'panel'});item.append(mk('div',{class:'row'},'<b>'+esc(g.name)+'</b><b>'+money(bal)+' / '+money(g.target)+'</b>'));let bar=mk('div',{class:'bar'});bar.append(mk('span',{style:'width:'+Math.min(100,bal/g.target*100)+'%'}));item.append(bar,mk('div',{class:bal>=g.target?'green':days<0?'red':'muted'},bal>=g.target?'🎉 লক্ষ্য পূরণ হয়েছে!':days<0?'ডেডলাইন পার হয়েছে · '+money(left)+' বাকি':money(left)+' বাকি · '+days+' দিন · দৈনিক '+money(daily)+' জমাতে হবে'));let row=mk('div',{class:'row',style:'margin-top:8px'}),amt=mk('input',{class:'field',type:'number',min:'0.01',placeholder:'টাকা',style:'margin:0'}),dep=mk('button',{class:'tiny'},'টাকা জমা করুন'),wd=mk('button',{class:'outline tiny'},'উত্তোলন');dep.onclick=()=>{let a=Number(amt.value);if(!(a>0)||a>Math.max(0,walletSums()[g.wallet]||0))return alert('ওয়ালেটে পর্যাপ্ত টাকা নেই বা সঠিক পরিমাণ দিন');addTransfer(g.wallet,'goal_'+g.id,a,'লক্ষ্যে জমা: '+g.name);g.deposits.push({id:'gd'+Date.now(),amount:a,date:localDate(new Date()),wallet:g.wallet,note:'লক্ষ্যে জমা'});persist()};wd.onclick=()=>{let a=Number(amt.value);if(!(a>0)||a>bal)return alert('লক্ষ্যে পর্যাপ্ত টাকা নেই');addTransfer('goal_'+g.id,g.wallet,a,'লক্ষ্য থেকে উত্তোলন: '+g.name);g.withdrawals.push({id:'gw'+Date.now(),amount:a,date:localDate(new Date()),wallet:g.wallet});persist()};row.append(amt,dep,wd);item.append(row);gb.append(item)});if(!goals.length)gb.textContent='এখনো কোনো লক্ষ্য তৈরি করা হয়নি।';
+ let mt=active().transactions.filter(t=>t.category==='MFS ক্যাশআউট'&&t.date.slice(0,7)===todayKey()).reduce((s,t)=>s+Number(t.mfsFee||0),0);$('mfsMonthTotal').textContent='এই মাসে MFS ক্যাশআউট চার্জ: '+money(mt);renderMfs();renderNotif();checkNotifications();}
+ // Add transaction note/category autocomplete from current book
+ function renderSuggestions(){let p=active(),recent=[...new Set(p.transactions.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>x.category).filter(Boolean))].slice(0,5),box=$('categorySuggestions');box.innerHTML='';recent.forEach(c=>{let b=mk('button',{class:'outline tiny'},c);b.onclick=()=>{$('category').value=c};box.append(b)});let notes=[...new Set(p.transactions.map(x=>x.note).filter(Boolean))];$('noteSuggestions').innerHTML='';notes.forEach(n=>$('noteSuggestions').append(mk('option',{value:n})));}
+ try{localStorage.setItem(storageKey()||'myhisab_db_v11',JSON.stringify(db))}catch(e){}
+ renderSuggestions();$('note').addEventListener('input',()=>{let q=$('note').value.toLowerCase().trim(),box=$('noteMatchSuggestions');box.innerHTML='';if(q.length<2)return;let hits=active().transactions.filter(x=>(x.note||'').toLowerCase().includes(q)).slice(-4);[...new Set(hits.map(x=>x.category).filter(Boolean))].forEach(c=>{let b=mk('button',{class:'outline tiny'},c);b.onclick=()=>{$('category').value=c};box.append(b)})});
+ // Persist wrapper ensures suggestions refresh and notification checks after every save.
+ const oldPersist=persist;persist=function(){oldPersist();try{renderSuggestions();checkNotifications()}catch(e){}};
+ // render wrapper for page content refresh; maintain original render behaviour.
+ const oldRender=render;render=function(){oldRender();try{renderSuggestions();if(pages.bills.classList.contains('on')||pages.installments.classList.contains('on')||pages.goals.classList.contains('on')||pages.mfs.classList.contains('on'))renderExtra()}catch(e){console.warn(e)}};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNotifications()});setInterval(checkNotifications,30*60*1000);window.addEventListener('load',checkNotifications);checkNotifications();
+ // Make notification deep-link messages focus the relevant PWA page.
+ window.addEventListener('focus',checkNotifications);
 })();
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
 </html>
