@@ -1684,4 +1684,208 @@ body .mcard .debt-summary b{display:inline!important;margin-left:4px;color:#ffe9
 </style>
 
 </body>
+<script>
+(function(){
+  function pinTopRight(){
+    let bar=document.getElementById('fixedTopRightBar');
+    if(!bar){
+      bar=document.createElement('div');
+      bar.id='fixedTopRightBar';
+      bar.style.cssText='position:fixed!important;top:calc(10px + env(safe-area-inset-top,0px))!important;right:10px!important;z-index:999999!important;display:flex!important;gap:8px!important;align-items:center!important;';
+      document.body.appendChild(bar);
+    }
+
+    // "নোটিফিকেশন চালু" লেখা অংশ লুকানো
+    document.querySelectorAll('button,span,div,a,label').forEach(el=>{
+      if(el.closest('#fixedTopRightBar')) return;
+      const t=(el.textContent||'').trim();
+      if(/নোটিফিকেশন\s*চালু/.test(t) && t.length<30){
+        const childMatches=[...el.children].some(c=>/নোটিফিকেশন\s*চালু/.test((c.textContent||'').trim()));
+        if(!childMatches) el.style.setProperty('display','none','important');
+      }
+    });
+
+    const all=[...document.querySelectorAll('button,[role="button"]')];
+    const bell=all.find(b=>{
+      const t=(b.textContent||'').trim();
+      if(/নোটিফিকেশন\s*চালু/.test(t)) return false;
+      return t==='🔔' || (/🔔/.test(t) && t.length<=6);
+    }) || all.find(b=>{
+      const t=(b.textContent||'').trim();
+      if(/নোটিফিকেশন\s*চালু/.test(t)) return false;
+      return /notif|bell/i.test((b.id||'')+' '+(b.className||'')+' '+(b.getAttribute('aria-label')||''));
+    });
+
+    const menu=all.find(b=>b!==bell && (
+      ['☰','≡','==','='].includes((b.textContent||'').trim()) ||
+      /menu|hamburger|drawer/i.test((b.id||'')+' '+(b.className||'')+' '+(b.getAttribute('aria-label')||''))
+    ));
+
+    if(!bell && !menu) return;
+
+    const styleBtn=b=>{
+      if(!b)return;
+      b.style.cssText+=';width:42px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#ffffffee!important;color:#0d7056!important;border:1px solid #d0dad4!important;box-shadow:0 2px 8px #0002!important;margin:0!important;font-size:18px!important;';
+      if(b.parentElement!==bar)bar.appendChild(b);
+    };
+
+    if(bell)styleBtn(bell);
+    if(menu)styleBtn(menu);
+  }
+
+  new MutationObserver(pinTopRight).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('load',pinTopRight);
+  setTimeout(pinTopRight,300);
+  setTimeout(pinTopRight,1000);
+})();
+</script>
+<style>
+.hero .who{margin-top:calc(15px + env(safe-area-inset-top,0px))!important}
+</style>
+<script>
+(function(){
+  const WALLET_NAMES = {cash:'হাতে নগদ', bkash:'বিকাশ', nagad:'নগদ (Nagad)', bank:'ব্যাংক'};
+
+  function fmt(n){
+    n = Number(n)||0;
+    try{ return '৳ ' + n.toLocaleString('bn-BD', {maximumFractionDigits:2}); }
+    catch(e){ return '৳ ' + n.toFixed(2); }
+  }
+
+  function getData(){
+    try{
+      if(typeof db !== 'undefined' && db && Array.isArray(db.profiles)) return db;
+    }catch(e){}
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('myhisab_user_') || k === 'myhisab_db_v11' || k === 'myhisab_db');
+    for(const k of keys){
+      try{
+        const parsed = JSON.parse(localStorage.getItem(k));
+        if(parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) return parsed;
+      }catch(e){}
+    }
+    return null;
+  }
+
+  function getProfile(d){
+    try{ if(typeof active === 'function'){ const p = active(); if(p) return p; } }catch(e){}
+    const sel = document.getElementById('hBook') || document.getElementById('profile');
+    const id = sel && sel.value ? sel.value : d.active;
+    return (d.profiles.find(p=>p.id===id) || d.profiles.find(p=>p.id===d.active) || d.profiles[0]);
+  }
+
+  function calcBalances(){
+    const d = getData();
+    if(!d) return {total:0, sums:{}, accMap:WALLET_NAMES};
+    const prof = getProfile(d);
+    if(!prof) return {total:0, sums:{}, accMap:WALLET_NAMES};
+
+    const accMap = Object.assign({}, WALLET_NAMES);
+    try{ if(typeof ACCOUNTS !== 'undefined' && ACCOUNTS) Object.assign(accMap, ACCOUNTS); }catch(e){}
+    Object.entries(d.accounts||{}).forEach(([k,v])=>{ accMap[k] = v; });
+
+    const sums = {};
+    (prof.transactions||[]).forEach(x=>{
+      if((x.currency||'BDT') !== 'BDT') return;
+      const acc = x.account || 'cash';
+      const amt = Number(x.amount)||0;
+      sums[acc] = (sums[acc]||0) + (x.type==='income' ? amt : -amt);
+    });
+
+    (d.transfers||[]).filter(t => t.p === prof.id).forEach(t=>{
+      const amt = Number(t.amount)||0;
+      sums[t.from] = (sums[t.from]||0) - amt;
+      sums[t.to] = (sums[t.to]||0) + amt;
+    });
+
+    const homeBook = d.profiles.some(p=>p.id==='default') ? 'default' : (d.profiles[0] && d.profiles[0].id);
+    (d.debts||[]).filter(x => (x.p || homeBook) === prof.id).forEach(debt=>{
+      const acc = (debt.account && accMap[debt.account]) ? debt.account : 'cash';
+      const amt = Number(debt.amount)||0;
+      if(debt.type === 'pay') sums[acc] = (sums[acc]||0) + amt;
+      else if(debt.type === 'receive') sums[acc] = (sums[acc]||0) - amt;
+      (debt.payments||[]).forEach(pay=>{
+        const pa = (pay.account && accMap[pay.account]) ? pay.account : acc;
+        const pamt = Number(pay.amount)||0;
+        if(debt.type === 'pay') sums[pa] = (sums[pa]||0) - pamt;
+        else if(debt.type === 'receive') sums[pa] = (sums[pa]||0) + pamt;
+      });
+    });
+
+    let total = 0;
+    Object.values(sums).forEach(v => { total += Number(v)||0; });
+    return {total, sums, accMap};
+  }
+
+  function showModal(){
+    const res = calcBalances();
+    const old = document.getElementById('myBalanceModalOverlay');
+    if(old) old.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'myBalanceModalOverlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;';
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.remove(); });
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fff;color:#17251f;border-radius:18px;padding:18px 16px;max-width:360px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.35);max-height:80vh;overflow:auto;';
+
+    const title = document.createElement('div');
+    title.textContent = 'মোট ব্যালেন্স';
+    title.style.cssText = 'font-size:15px;color:#68766f;font-weight:600;margin-bottom:4px;text-align:center;';
+
+    const big = document.createElement('div');
+    big.textContent = fmt(res.total);
+    big.style.cssText = 'font-size:32px;font-weight:850;color:' + (res.total < 0 ? '#b43a3a' : '#0d7056') + ';text-align:center;margin:6px 0 14px;overflow-wrap:anywhere;';
+
+    card.appendChild(title); card.appendChild(big);
+
+    const list = document.createElement('div');
+    const keys = [...new Set([...Object.keys(res.sums), 'cash','bkash','nagad','bank'].filter(k => res.accMap[k] || res.sums[k]!==undefined))];
+    keys.forEach(k=>{
+      const v = Number(res.sums[k]||0);
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #edf1ee;font-size:14px;gap:8px;';
+      const name = document.createElement('span'); name.textContent = res.accMap[k] || k;
+      const val = document.createElement('b'); val.textContent = fmt(v); val.style.color = v < 0 ? '#b43a3a' : '#087b55';
+      row.appendChild(name); row.appendChild(val); list.appendChild(row);
+    });
+    card.appendChild(list);
+
+    const note = document.createElement('div');
+    note.textContent = 'ধার-দেনা ও সব ওয়ালেটের হিসাব সহ';
+    note.style.cssText = 'font-size:11px;color:#748078;text-align:center;margin:10px 0 12px;';
+    card.appendChild(note);
+
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = 'ঠিক আছে';
+    btn.style.cssText = 'width:100%;padding:11px;border-radius:12px;background:#0d7056;color:#fff;font-weight:700;border:0;font-size:15px;';
+    btn.onclick = ()=>overlay.remove();
+    card.appendChild(btn);
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  document.addEventListener('click', function(e){
+    const target = e.target.closest('#peek, button, [role="button"]') || e.target;
+    if(!target) return;
+    if(target.closest('#myBalanceModalOverlay')) return;
+    const txt = (target.textContent||'');
+    if(target.id !== 'peek' && !/ব্যালেন্স\s*দেখুন/.test(txt)) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const res = calcBalances();
+    const btn = document.getElementById('peek') || target;
+    const orig = btn.dataset.origText || (btn.id==='peek' ? '৳ ব্যালেন্স দেখুন' : txt);
+    btn.dataset.origText = orig;
+    btn.textContent = fmt(res.total);
+    clearTimeout(btn._peekTimer);
+    btn._peekTimer = setTimeout(()=>{ btn.textContent = orig; }, 3000);
+
+    showModal();
+  }, true);
+})();
+</script>
 </html>
