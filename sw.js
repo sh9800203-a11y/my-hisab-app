@@ -1,4 +1,4 @@
-const CACHE_NAME = "myhisab-v8 cache";
+const CACHE_NAME = "myhisab-v9 cache";
 
 const APP_FILES = [
   "./",
