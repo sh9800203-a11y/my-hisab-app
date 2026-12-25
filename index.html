@@ -2129,4 +2129,988 @@ body .mcard .debt-summary b{display:inline!important;margin-left:4px;color:#ffe9
   d.textContent = 'Developer by shahjalal';
 })();
 </script>
+<style>
+.share-btn{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  width:100%!important;
+  padding:11px 14px!important;
+  border-radius:12px!important;
+  font-size:15px!important;
+  font-weight:700!important;
+  cursor:pointer!important;
+  margin-top:10px!important;
+}
+.share-btn svg{
+  flex:none!important;
+  width:20px!important;
+  height:20px!important;
+}
+#appShareBtn{
+  background:#e6f2ee!important;
+  color:#0d7056!important;
+  border:1px solid #c5ded5!important;
+}
+#hisabShareBtn{
+  background:#0d7056!important;
+  color:#fff!important;
+  border:0!important;
+}
+#myShareToast{
+  position:fixed!important;
+  left:50%!important;
+  bottom:calc(105px + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;
+  z-index:1000000!important;
+  background:#17251fee!important;
+  color:#fff!important;
+  padding:8px 15px!important;
+  border-radius:20px!important;
+  font-size:13px!important;
+  font-weight:600!important;
+  white-space:nowrap!important;
+  box-shadow:0 4px 12px #0003!important;
+  opacity:0!important;
+  transition:opacity .2s!important;
+  pointer-events:none!important;
+}
+#myShareToast.show{opacity:1!important}
+</style>
+
+<script>
+(function(){
+  // ফেসবুকের মতো বাঁকানো ফাঁপা শেয়ার তীর (Curved Forward Arrow)
+  var fbShareSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/>'
+    + '</svg>';
+
+  // পুরনো বাটনগুলো সরানো
+  ['myShareBtn','appShareBtn','hisabShareBtn'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el && el.parentElement) el.parentElement.remove();
+  });
+
+  function showToast(msg){
+    var t=document.getElementById('myShareToast');
+    if(!t){ t=document.createElement('div'); t.id='myShareToast'; document.body.appendChild(t); }
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer=setTimeout(function(){ t.classList.remove('show'); },2200);
+  }
+
+  async function copyFallback(text, msg){
+    try{ await navigator.clipboard.writeText(text); showToast(msg); }
+    catch(e){ prompt('কপি করে নিন:', text); }
+  }
+
+  // ১) শুধু অ্যাপ শেয়ার
+  async function shareApp(){
+    var url=location.origin+location.pathname;
+    var text='My হিসাব — ব্যক্তিগত আয়-ব্যয় ও হিসাব ব্যবস্থাপনা অ্যাপ\n'+url;
+    try{
+      if(navigator.share){
+        await navigator.share({title:'My হিসাব', text:text, url:url});
+        return;
+      }
+    }catch(e){ if(e && e.name==='AbortError') return; }
+    copyFallback(text, 'অ্যাপের লিংক কপি হয়েছে');
+  }
+
+  // ২) হিসাবের সারসংক্ষেপ শেয়ার
+  function buildHisabSummary(){
+    var lines=[], bookName='', monthName='';
+    try{ if(typeof active==='function' && active()) bookName=active().name||''; }catch(e){}
+    try{ if(typeof monthText==='function') monthName=monthText(); }catch(e){}
+
+    var income=0, expense=0, totalBal=0, txCount=0;
+    try{
+      if(typeof active==='function' && typeof shownMonth!=='undefined'){
+        var tx=active().transactions.filter(function(x){
+          return (x.currency||'BDT')==='BDT' && (x.date||'').slice(0,7)===shownMonth;
+        });
+        txCount=tx.length;
+        tx.forEach(function(x){
+          if(x.type==='income') income+=Number(x.amount)||0;
+          else if(x.type==='expense') expense+=Number(x.amount)||0;
+        });
+      }
+    }catch(e){}
+    try{
+      if(typeof walletSums==='function'){
+        var sums=walletSums();
+        Object.keys(sums).forEach(function(k){ totalBal+=Number(sums[k])||0; });
+      }
+    }catch(e){}
+    function fmt(n){
+      n=Number(n)||0;
+      try{ return '৳ '+n.toLocaleString('bn-BD',{maximumFractionDigits:2}); }
+      catch(e){ return '৳ '+n.toFixed(2); }
+    }
+    lines.push('📊 My হিসাব'+(bookName?' — '+bookName:''));
+    if(monthName) lines.push('মাস: '+monthName);
+    lines.push('মোট আয়: '+fmt(income));
+    lines.push('মোট ব্যয়: '+fmt(expense));
+    lines.push('মাসের অবশিষ্ট: '+fmt(income-expense));
+    lines.push('সর্বমোট ব্যালেন্স: '+fmt(totalBal));
+    if(txCount) lines.push('মোট লেনদেন: '+txCount+' টি');
+    return lines.join('\n');
+  }
+
+  async function shareHisab(){
+    var text=buildHisabSummary();
+    try{
+      if(navigator.share){
+        await navigator.share({title:'হিসাবের সারসংক্ষেপ', text:text});
+        return;
+      }
+    }catch(e){ if(e && e.name==='AbortError') return; }
+    copyFallback(text, 'হিসাবের সারসংক্ষেপ কপি হয়েছে');
+  }
+
+  function placeButtons(){
+    // অ্যাপ শেয়ার বাটন → "আরও" পাতায় নিচে
+    if(!document.getElementById('appShareBtn')){
+      var foot=document.querySelector('.foot');
+      if(foot && foot.parentElement){
+        var sec=document.createElement('section');
+        sec.className='panel';
+        sec.dataset.page='more';
+        sec.style.margin='12px 0';
+        var b=document.createElement('button');
+        b.id='appShareBtn'; b.type='button'; b.className='share-btn';
+        b.innerHTML=fbShareSvg+'<span>অ্যাপ শেয়ার করুন</span>';
+        b.onclick=shareApp;
+        sec.appendChild(b);
+        foot.parentElement.insertBefore(sec, foot);
+      }
+    }
+
+    // হিসাব শেয়ার বাটন → রিপোর্ট পাতায় নিচে
+    if(!document.getElementById('hisabShareBtn')){
+      var reportView=document.getElementById('rView');
+      if(reportView && reportView.parentElement){
+        var b2=document.createElement('button');
+        b2.id='hisabShareBtn'; b2.type='button'; b2.className='share-btn';
+        b2.innerHTML=fbShareSvg+'<span>এই মাসের হিসাব শেয়ার করুন</span>';
+        b2.onclick=shareHisab;
+        reportView.parentElement.appendChild(b2);
+      }
+    }
+  }
+
+  window.addEventListener('load', placeButtons);
+  setTimeout(placeButtons, 400);
+  setTimeout(placeButtons, 1200);
+  new MutationObserver(placeButtons).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style>
+#myContactBtn{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+  width:100%!important;
+  padding:11px 14px!important;
+  border-radius:12px!important;
+  font-size:15px!important;
+  font-weight:700!important;
+  cursor:pointer!important;
+  margin-top:10px!important;
+  background:#e6f2ee!important;
+  color:#0d7056!important;
+  border:1px solid #c5ded5!important;
+}
+#myContactBtn svg{flex:none!important;width:20px!important;height:20px!important}
+
+#myContactOverlay{
+  position:fixed!important;
+  inset:0!important;
+  background:rgba(0,0,0,.55)!important;
+  z-index:1000001!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:18px!important;
+}
+#myContactCard{
+  background:#fff!important;
+  color:#17251f!important;
+  border-radius:18px!important;
+  padding:18px 16px!important;
+  width:100%!important;
+  max-width:360px!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.35)!important;
+  max-height:85vh!important;
+  overflow:auto!important;
+}
+#myContactCard h3{
+  margin:0 0 4px!important;
+  font-size:18px!important;
+  text-align:center!important;
+}
+#myContactCard p{
+  margin:0 0 14px!important;
+  font-size:12.5px!important;
+  color:#68766f!important;
+  text-align:center!important;
+}
+.myContactLink{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  padding:11px 12px!important;
+  border-radius:12px!important;
+  text-decoration:none!important;
+  font-size:15px!important;
+  font-weight:650!important;
+  margin-bottom:8px!important;
+  border:1px solid #dce5e0!important;
+  color:#17251f!important;
+  background:#f8fbfa!important;
+}
+.myContactLink svg{width:22px!important;height:22px!important;flex:none!important}
+.myContactLink .arrow{margin-left:auto!important;color:#68766f!important;font-size:16px!important}
+.myContactLink.wa svg{color:#25D366}
+.myContactLink.fb svg{color:#1877F2}
+.myContactLink.ms svg{color:#0084FF}
+.myContactLink.tg svg{color:#229ED9}
+.myContactLink.em svg{color:#b43a3a}
+.myContactLink.ph svg{color:#0d7056}
+#myContactClose{
+  width:100%!important;
+  margin-top:8px!important;
+  padding:11px!important;
+  border-radius:12px!important;
+  background:#0d7056!important;
+  color:#fff!important;
+  font-weight:700!important;
+  border:0!important;
+  font-size:15px!important;
+}
+</style>
+
+<script>
+(function(){
+  // ======== আপনার যোগাযোগের তথ্য এখানে বসান ========
+  var CONTACTS = {
+    whatsappNumber : '8801700000000',          // ৮৮ + মোবাইল নম্বর (স্পেস ছাড়া)
+    phoneNumber    : '+8801700000000',         // সরাসরি কল করার নম্বর
+    facebookPage   : 'https://facebook.com/',  // আপনার ফেসবুক পেজ/প্রোফাইল লিংক
+    messengerLink  : 'https://m.me/',          // Messenger লিংক (m.me/username)
+    telegramLink   : 'https://t.me/',          // Telegram ইউজারনেম লিংক
+    email          : 'your@email.com'          // আপনার ইমেইল
+  };
+  // ================================================
+
+  // পুরনো বাটন/মোডাল থাকলে সরানো
+  ['myContactBtn','myContactOverlay'].forEach(function(id){
+    var e=document.getElementById(id); if(e) e.remove();
+  });
+
+  // আইকন (SVG)
+  var I = {
+    arrow:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>',
+    wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12 2a10 10 0 00-8.6 15.1L2 22l5.05-1.32A10 10 0 1012 2zm0 18.2c-1.5 0-2.95-.4-4.22-1.16l-.3-.18-3 .78.8-2.92-.2-.31A8.2 8.2 0 1120.2 12c0 4.52-3.68 8.2-8.2 8.2z"/></svg>',
+    fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v6.99A10 10 0 0022 12z"/></svg>',
+    ms:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.14 2 11.25c0 2.9 1.47 5.49 3.76 7.18.19.14.3.36.29.6l-.13 1.93c-.03.47.47.8.88.58l2.09-1.08c.18-.09.39-.11.59-.06 1.07.29 2.22.45 3.42.45 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1.07 12.35L10.9 12.1l-4.13 2.25 4.54-4.82 2.19 2.25 4.11-2.25-4.54 4.82z"/></svg>',
+    tg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3c-.2-.16-.5-.2-.8-.08L2.9 11.5c-.35.14-.58.47-.58.84s.23.7.58.84l4.9 1.66 1.86 5.74c.1.32.38.54.71.56h.08c.32 0 .62-.17.79-.45l2.66-4.34 4.9 3.6c.2.15.44.22.68.22.14 0 .29-.03.42-.09.35-.16.58-.5.61-.88l2-13.9c.04-.3-.1-.6-.33-.79zM9.6 13.4l8.4-6.2-6.9 7.3-.2 3.1-1.3-4.2z"/></svg>',
+    em:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    ph:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.37 1.9.72 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0122 16.92z"/></svg>'
+  };
+
+  function cleanNum(n){ return String(n||'').replace(/[^0-9+]/g,''); }
+
+  function openContactModal(){
+    var old=document.getElementById('myContactOverlay');
+    if(old) old.remove();
+
+    var ov=document.createElement('div');
+    ov.id='myContactOverlay';
+    ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+
+    var card=document.createElement('div');
+    card.id='myContactCard';
+
+    var h=document.createElement('h3');
+    h.textContent='যোগাযোগ করুন';
+    var p=document.createElement('p');
+    p.textContent='নিচের যেকোনো মাধ্যমে যোগাযোগ করতে পারেন';
+
+    card.appendChild(h); card.appendChild(p);
+
+    function addLink(href, cls, iconSvg, label){
+      var a=document.createElement('a');
+      a.className='myContactLink '+cls;
+      a.href=href;
+      a.target='_blank';
+      a.rel='noopener';
+      a.innerHTML=iconSvg+'<span>'+label+'</span><span class="arrow">›</span>';
+      card.appendChild(a);
+    }
+
+    var waNum=cleanNum(CONTACTS.whatsappNumber).replace(/^\+/,'');
+    if(waNum) addLink('https://wa.me/'+waNum, 'wa', I.wa, 'WhatsApp');
+    if(CONTACTS.facebookPage) addLink(CONTACTS.facebookPage, 'fb', I.fb, 'Facebook');
+    if(CONTACTS.messengerLink) addLink(CONTACTS.messengerLink, 'ms', I.ms, 'Messenger');
+    if(CONTACTS.telegramLink) addLink(CONTACTS.telegramLink, 'tg', I.tg, 'Telegram');
+    if(CONTACTS.email) addLink('mailto:'+CONTACTS.email, 'em', I.em, 'Email');
+    if(CONTACTS.phoneNumber) addLink('tel:'+cleanNum(CONTACTS.phoneNumber), 'ph', I.ph, 'সরাসরি কল');
+
+    var btn=document.createElement('button');
+    btn.id='myContactClose';
+    btn.type='button';
+    btn.textContent='বন্ধ করুন';
+    btn.onclick=function(){ ov.remove(); };
+    card.appendChild(btn);
+
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+
+  function placeContactBtn(){
+    if(document.getElementById('myContactBtn')) return;
+    var foot=document.querySelector('.foot');
+    if(!foot || !foot.parentElement) return;
+
+    var sec=document.createElement('section');
+    sec.className='panel';
+    sec.dataset.page='more';
+    sec.style.margin='12px 0 6px';
+
+    var b=document.createElement('button');
+    b.id='myContactBtn';
+    b.type='button';
+    b.innerHTML=I.arrow+'<span>যোগাযোগ করুন</span>';
+    b.onclick=openContactModal;
+
+    sec.appendChild(b);
+    foot.parentElement.insertBefore(sec, foot);
+  }
+
+  window.addEventListener('load', placeContactBtn);
+  setTimeout(placeContactBtn, 400);
+  setTimeout(placeContactBtn, 1200);
+  new MutationObserver(placeContactBtn).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style>
+#myShareOverlay{
+  position:fixed!important;inset:0!important;
+  background:rgba(0,0,0,.55)!important;
+  z-index:1000002!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  padding:18px!important;
+}
+#myShareCard{
+  background:#fff!important;color:#17251f!important;
+  border-radius:18px!important;padding:18px 16px!important;
+  width:100%!important;max-width:370px!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.35)!important;
+  max-height:85vh!important;overflow:auto!important;
+}
+#myShareCard h3{margin:0 0 4px!important;font-size:18px!important;text-align:center!important}
+#myShareCard p{margin:0 0 14px!important;font-size:12.5px!important;color:#68766f!important;text-align:center!important}
+.myShareItem{
+  display:flex!important;align-items:center!important;gap:12px!important;
+  width:100%!important;padding:11px 12px!important;border-radius:12px!important;
+  font-size:15px!important;font-weight:650!important;
+  margin-bottom:8px!important;border:1px solid #dce5e0!important;
+  color:#17251f!important;background:#f8fbfa!important;
+  text-decoration:none!important;cursor:pointer!important;
+  box-sizing:border-box!important;text-align:left!important;
+}
+.myShareItem svg{width:22px!important;height:22px!important;flex:none!important}
+.myShareItem .arrow{margin-left:auto!important;color:#68766f!important;font-size:16px!important}
+.myShareItem.wa svg{color:#25D366}
+.myShareItem.fb svg{color:#1877F2}
+.myShareItem.ms svg{color:#0084FF}
+.myShareItem.tg svg{color:#229ED9}
+.myShareItem.sms svg{color:#0d7056}
+.myShareItem.cp svg{color:#b43a3a}
+.myShareItem.nv svg{color:#0d7056}
+#myShareClose{
+  width:100%!important;margin-top:8px!important;padding:11px!important;
+  border-radius:12px!important;background:#0d7056!important;color:#fff!important;
+  font-weight:700!important;border:0!important;font-size:15px!important;
+}
+</style>
+
+<script>
+(function(){
+  // পুরনো শেয়ার বাটন সরানো
+  ['myShareBtn','appShareBtn','hisabShareBtn'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el && el.parentElement) el.parentElement.remove();
+  });
+
+  var I = {
+    wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12 2a10 10 0 00-8.6 15.1L2 22l5.05-1.32A10 10 0 1012 2zm0 18.2c-1.5 0-2.95-.4-4.22-1.16l-.3-.18-3 .78.8-2.92-.2-.31A8.2 8.2 0 1120.2 12c0 4.52-3.68 8.2-8.2 8.2z"/></svg>',
+    fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v6.99A10 10 0 0022 12z"/></svg>',
+    ms:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.14 2 11.25c0 2.9 1.47 5.49 3.76 7.18.19.14.3.36.29.6l-.13 1.93c-.03.47.47.8.88.58l2.09-1.08c.18-.09.39-.11.59-.06 1.07.29 2.22.45 3.42.45 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1.07 12.35L10.9 12.1l-4.13 2.25 4.54-4.82 2.19 2.25 4.11-2.25-4.54 4.82z"/></svg>',
+    tg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3c-.2-.16-.5-.2-.8-.08L2.9 11.5c-.35.14-.58.47-.58.84s.23.7.58.84l4.9 1.66 1.86 5.74c.1.32.38.54.71.56h.08c.32 0 .62-.17.79-.45l2.66-4.34 4.9 3.6c.2.15.44.22.68.22.14 0 .29-.03.42-.09.35-.16.58-.5.61-.88l2-13.9c.04-.3-.1-.6-.33-.79zM9.6 13.4l8.4-6.2-6.9 7.3-.2 3.1-1.3-4.2z"/></svg>',
+    sms:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>',
+    cp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
+    nv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
+    shareArrow:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>'
+  };
+
+  function showToast(msg){
+    var t=document.getElementById('myShareToast');
+    if(!t){ t=document.createElement('div'); t.id='myShareToast'; document.body.appendChild(t); }
+    t.textContent=msg; t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer=setTimeout(function(){ t.classList.remove('show'); },2200);
+  }
+
+  function getAppText(){
+    var url=location.origin+location.pathname;
+    return 'My হিসাব — ব্যক্তিগত আয়-ব্যয় ও হিসাব ব্যবস্থাপনা অ্যাপ\n'+url;
+  }
+
+  function getHisabText(){
+    var lines=[], bookName='', monthName='';
+    try{ if(typeof active==='function' && active()) bookName=active().name||''; }catch(e){}
+    try{ if(typeof monthText==='function') monthName=monthText(); }catch(e){}
+    var income=0, expense=0, totalBal=0, txCount=0;
+    try{
+      if(typeof active==='function' && typeof shownMonth!=='undefined'){
+        var tx=active().transactions.filter(function(x){
+          return (x.currency||'BDT')==='BDT' && (x.date||'').slice(0,7)===shownMonth;
+        });
+        txCount=tx.length;
+        tx.forEach(function(x){
+          if(x.type==='income') income+=Number(x.amount)||0;
+          else if(x.type==='expense') expense+=Number(x.amount)||0;
+        });
+      }
+    }catch(e){}
+    try{
+      if(typeof walletSums==='function'){
+        var sums=walletSums();
+        Object.keys(sums).forEach(function(k){ totalBal+=Number(sums[k])||0; });
+      }
+    }catch(e){}
+    function fmt(n){ n=Number(n)||0; try{ return '৳ '+n.toLocaleString('bn-BD',{maximumFractionDigits:2}); }catch(e){ return '৳ '+n.toFixed(2); } }
+    lines.push('📊 My হিসাব'+(bookName?' — '+bookName:''));
+    if(monthName) lines.push('মাস: '+monthName);
+    lines.push('মোট আয়: '+fmt(income));
+    lines.push('মোট ব্যয়: '+fmt(expense));
+    lines.push('মাসের অবশিষ্ট: '+fmt(income-expense));
+    lines.push('সর্বমোট ব্যালেন্স: '+fmt(totalBal));
+    if(txCount) lines.push('মোট লেনদেন: '+txCount+' টি');
+    lines.push('🔗 অ্যাপ: '+(location.origin+location.pathname));
+    return lines.join('\n');
+  }
+
+  async function copyText(text, msg){
+    try{ await navigator.clipboard.writeText(text); showToast(msg||'কপি হয়েছে'); }
+    catch(e){ prompt('কপি করে নিন:', text); }
+  }
+
+  async function nativeShare(text){
+    try{
+      if(navigator.share){
+        await navigator.share({ title:'My হিসাব', text:text, url:location.origin+location.pathname });
+        return;
+      }
+    }catch(e){ if(e && e.name==='AbortError') return; }
+    copyText(text, 'শেয়ার টেক্সট কপি হয়েছে');
+  }
+
+  function openShareModal(type){
+    var old=document.getElementById('myShareOverlay');
+    if(old) old.remove();
+
+    var text = type==='hisab' ? getHisabText() : getAppText();
+    var enc = encodeURIComponent(text);
+    var url = location.origin+location.pathname;
+    var encUrl = encodeURIComponent(url);
+
+    var ov=document.createElement('div');
+    ov.id='myShareOverlay';
+    ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+
+    var card=document.createElement('div');
+    card.id='myShareCard';
+
+    var h=document.createElement('h3'); h.textContent='শেয়ার করুন';
+    var p=document.createElement('p'); p.textContent='যেকোনো মাধ্যমে শেয়ার করতে বেছে নিন';
+    card.appendChild(h); card.appendChild(p);
+
+    function addBtn(href, cls, icon, label, onclick){
+      var el;
+      if(href){
+        el=document.createElement('a');
+        el.href=href; el.target='_blank'; el.rel='noopener';
+      }else{
+        el=document.createElement('button');
+        el.type='button';
+      }
+      el.className='myShareItem '+cls;
+      el.innerHTML=icon+'<span>'+label+'</span><span class="arrow">›</span>';
+      if(onclick) el.onclick=onclick;
+      card.appendChild(el);
+    }
+
+    // ১) ফোনের শেয়ার মেনু (নেটিভ)
+    addBtn(null,'nv',I.nv,'ফোনের শেয়ার মেনু', async function(){
+      await nativeShare(text);
+      ov.remove();
+    });
+
+    // ২) WhatsApp
+    addBtn('https://api.whatsapp.com/send?text='+enc,'wa',I.wa,'WhatsApp');
+
+    // ৩) Facebook
+    addBtn('https://www.facebook.com/sharer/sharer.php?u='+encUrl+'&quote='+enc,'fb',I.fb,'Facebook');
+
+    // ৪) Messenger
+    addBtn('fb-messenger://share/?link='+encUrl,'ms',I.ms,'Messenger');
+
+    // ৫) Telegram
+    addBtn('https://t.me/share/url?url='+encUrl+'&text='+enc,'tg',I.tg,'Telegram');
+
+    // ৬) SMS
+    addBtn('sms:?body='+enc,'sms',I.sms,'SMS');
+
+    // ৭) কপি
+    addBtn(null,'cp',I.cp,'টেক্সট কপি করুন', async function(){
+      await copyText(text,'টেক্সট কপি হয়েছে');
+      ov.remove();
+    });
+
+    var close=document.createElement('button');
+    close.id='myShareClose'; close.type='button'; close.textContent='বন্ধ করুন';
+    close.onclick=function(){ ov.remove(); };
+    card.appendChild(close);
+
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+
+  function placeButtons(){
+    // অ্যাপ শেয়ার → আরও পাতায়
+    if(!document.getElementById('appShareBtn')){
+      var foot=document.querySelector('.foot');
+      if(foot && foot.parentElement){
+        var sec=document.createElement('section');
+        sec.className='panel'; sec.dataset.page='more';
+        sec.style.margin='12px 0';
+        var b=document.createElement('button');
+        b.id='appShareBtn'; b.type='button';
+        b.className='share-btn';
+        b.style.cssText='display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;padding:11px 14px!important;border-radius:12px!important;font-size:15px!important;font-weight:700!important;margin-top:10px!important;background:#e6f2ee!important;color:#0d7056!important;border:1px solid #c5ded5!important;';
+        b.innerHTML=I.shareArrow+'<span>অ্যাপ শেয়ার করুন</span>';
+        b.onclick=function(){ openShareModal('app'); };
+        sec.appendChild(b);
+        foot.parentElement.insertBefore(sec, foot);
+      }
+    }
+
+    // হিসাব শেয়ার → রিপোর্ট পাতায়
+    if(!document.getElementById('hisabShareBtn')){
+      var reportView=document.getElementById('rView');
+      if(reportView && reportView.parentElement){
+        var b2=document.createElement('button');
+        b2.id='hisabShareBtn'; b2.type='button';
+        b2.className='share-btn';
+        b2.style.cssText='display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;padding:11px 14px!important;border-radius:12px!important;font-size:15px!important;font-weight:700!important;margin-top:10px!important;background:#0d7056!important;color:#fff!important;border:0!important;';
+        b2.innerHTML=I.shareArrow+'<span>এই মাসের হিসাব শেয়ার করুন</span>';
+        b2.onclick=function(){ openShareModal('hisab'); };
+        reportView.parentElement.appendChild(b2);
+      }
+    }
+  }
+
+  window.addEventListener('load', placeButtons);
+  setTimeout(placeButtons, 400);
+  setTimeout(placeButtons, 1200);
+  new MutationObserver(placeButtons).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style>
+#fixedTopRightBar{
+  position:absolute!important;
+  top:8px!important;
+  right:10px!important;
+  left:auto!important;
+  bottom:auto!important;
+  transform:none!important;
+  z-index:2147483000!important;
+  display:flex!important;
+  gap:8px!important;
+  align-items:center!important;
+  pointer-events:none!important;
+}
+#fixedTopRightBar > button{
+  pointer-events:auto!important;
+  width:42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  padding:0!important;
+  border-radius:50%!important;
+  display:grid!important;
+  place-items:center!important;
+  background:#ffffffee!important;
+  color:#0d7056!important;
+  border:1px solid #d0dad4!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.18)!important;
+  margin:0!important;
+  font-size:18px!important;
+  line-height:1!important;
+}
+</style>
+
+<script>
+(function(){
+  var bar=document.getElementById('fixedTopRightBar');
+  if(!bar){
+    bar=document.createElement('div');
+    bar.id='fixedTopRightBar';
+    document.body.appendChild(bar);
+  }
+
+  function isOtherNav(b){
+    return b.closest('.quick, .nav, nav, #addView, .tabs, #myContactCard, #myShareCard, #myShareOverlay, #myContactOverlay');
+  }
+
+  function dock(){
+    bar=document.getElementById('fixedTopRightBar');
+    if(!bar){
+      bar=document.createElement('div');
+      bar.id='fixedTopRightBar';
+      document.body.appendChild(bar);
+    }
+    if(bar.parentElement!==document.body) document.body.appendChild(bar);
+
+    // নোটিফিকেশন চালু লেখা লুকিয়ে ফেলা
+    document.querySelectorAll('button,span,div,a,label').forEach(function(el){
+      if(el.closest('#fixedTopRightBar')) return;
+      var t=(el.textContent||'').trim();
+      if(/নোটিফিকেশন\s*চালু/.test(t) && t.length<30){
+        var hasChild=[].some.call(el.children,function(c){return /নোটিফিকেশন\s*চালু/.test((c.textContent||'').trim())});
+        if(!hasChild) el.style.setProperty('display','none','important');
+      }
+    });
+
+    var all=[].slice.call(document.querySelectorAll('button,[role="button"]')).filter(function(b){
+      return !isOtherNav(b);
+    });
+
+    var bell=all.find(function(b){
+      var t=(b.textContent||'').trim();
+      if(/নোটিফিকেশন\s*চালু/.test(t)) return false;
+      if(t==='🔔') return true;
+      if(/🔔/.test(t)&&t.length<=6) return true;
+      var idc=(b.id||'')+' '+(b.className||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.title||'');
+      return /bell|notif/i.test(idc);
+    });
+
+    var menu=all.find(function(b){
+      if(b===bell) return false;
+      var t=(b.textContent||'').trim();
+      if(['☰','≡','==','='].indexOf(t)>-1) return true;
+      var idc=(b.id||'')+' '+(b.className||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.title||'');
+      return /menu|hamburger|drawer/i.test(idc);
+    });
+
+    if(bell && bell.parentElement!==bar) bar.appendChild(bell);
+    if(menu && menu.parentElement!==bar) bar.appendChild(menu);
+
+    [].slice.call(bar.children).forEach(function(b){
+      b.style.setProperty('width','42px','important');
+      b.style.setProperty('height','42px','important');
+      b.style.setProperty('min-height','42px','important');
+      b.style.setProperty('padding','0','important');
+      b.style.setProperty('border-radius','50%','important');
+      b.style.setProperty('display','grid','important');
+      b.style.setProperty('place-items','center','important');
+      b.style.setProperty('background','#ffffffee','important');
+      b.style.setProperty('color','#0d7056','important');
+      b.style.setProperty('border','1px solid #d0dad4','important');
+      b.style.setProperty('box-shadow','0 2px 8px rgba(0,0,0,.18)','important');
+      b.style.setProperty('margin','0','important');
+      b.style.setProperty('font-size','18px','important');
+    });
+    updatePos();
+  }
+
+  function updatePos(){
+    var b=document.getElementById('fixedTopRightBar');
+    if(!b) return;
+    if(b.parentElement!==document.body) document.body.appendChild(b);
+    var y=window.pageYOffset||document.documentElement.scrollTop||document.body.scrollTop||0;
+    b.style.setProperty('position','absolute','important');
+    b.style.setProperty('top',(y+8)+'px','important');
+    b.style.setProperty('right','10px','important');
+    b.style.setProperty('left','auto','important');
+    b.style.setProperty('bottom','auto','important');
+    b.style.setProperty('transform','none','important');
+    b.style.setProperty('z-index','2147483000','important');
+  }
+
+  var ticking=false;
+  function onScroll(){
+    if(ticking) return;
+    ticking=true;
+    requestAnimationFrame(function(){ ticking=false; updatePos(); });
+  }
+
+  window.addEventListener('scroll',onScroll,{passive:true});
+  window.addEventListener('resize',updatePos);
+  window.addEventListener('load',function(){ dock(); updatePos(); });
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ dock(); updatePos(); } });
+
+  var mo=new MutationObserver(function(){
+    clearTimeout(window._dockT);
+    window._dockT=setTimeout(function(){ dock(); updatePos(); },80);
+  });
+  mo.observe(document.body,{childList:true,subtree:true});
+
+  document.addEventListener('click',function(e){
+    if(e.target.closest('.nav button,.quick button,[data-page],[data-tab],#hPrev,#hNext')){
+      setTimeout(function(){ dock(); updatePos(); },60);
+      setTimeout(updatePos,300);
+    }
+  },true);
+
+  setTimeout(function(){ dock(); updatePos(); },300);
+  setTimeout(function(){ dock(); updatePos(); },1000);
+  setTimeout(function(){ dock(); updatePos(); },2000);
+})();
+</script>
+<style>
+/* এডমিন সেটিংস প্যানেল ও মোডাল */
+#adminContactOpenBtn{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;width:100%!important;padding:11px 14px!important;
+  border-radius:12px!important;font-size:15px!important;font-weight:700!important;
+  cursor:pointer!important;margin-top:8px!important;
+  background:#fff8e6!important;color:#6b5518!important;border:1px solid #f1dfaa!important;
+}
+#adminContactModal{
+  position:fixed!important;inset:0!important;background:rgba(0,0,0,.55)!important;
+  z-index:1000005!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;padding:16px!important;
+}
+#adminContactCard{
+  background:#fff!important;color:#17251f!important;border-radius:18px!important;
+  padding:18px 16px!important;width:100%!important;max-width:390px!important;
+  max-height:88vh!important;overflow:auto!important;
+  box-shadow:0 12px 40px rgba(0,0,0,.35)!important;
+}
+#adminContactCard h3{margin:0 0 6px!important;font-size:18px!important;text-align:center!important}
+#adminContactCard p.sub{margin:0 0 12px!important;font-size:12px!important;color:#68766f!important;text-align:center!important}
+.adm-field{margin-bottom:10px!important}
+.adm-field label{display:block!important;font-size:12.5px!important;font-weight:700!important;margin-bottom:4px!important;color:#26362e!important}
+.adm-field input{
+  width:100%!important;padding:10px 12px!important;border:1px solid #d0dad4!important;
+  border-radius:10px!important;font-size:14px!important;background:#f8fbfa!important;
+  box-sizing:border-box!important;
+}
+#admSaveBtn{
+  width:100%!important;margin-top:6px!important;padding:11px!important;border-radius:12px!important;
+  background:#0d7056!important;color:#fff!important;font-weight:700!important;border:0!important;font-size:15px!important;
+}
+#admCloseBtn{
+  width:100%!important;margin-top:8px!important;padding:10px!important;border-radius:12px!important;
+  background:#e6f2ee!important;color:#26362e!important;font-weight:650!important;border:1px solid #c5ded5!important;font-size:14px!important;
+}
+#admMsg{font-size:12.5px!important;margin:6px 0 0!important;text-align:center!important;min-height:18px!important}
+</style>
+
+<script>
+(function(){
+  var STORAGE_KEY = 'myhisab_contact_admin_v1';
+
+  function loadContacts(){
+    var base = {whatsappNumber:'', phoneNumber:'', facebookPage:'', messengerLink:'', telegramLink:'', email:''};
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        var obj = JSON.parse(raw);
+        if(obj && typeof obj === 'object') return Object.assign({}, base, obj);
+      }
+    }catch(e){}
+    try{
+      if(typeof db !== 'undefined' && db && db.contactSettings && typeof db.contactSettings === 'object'){
+        return Object.assign({}, base, db.contactSettings);
+      }
+    }catch(e){}
+    return base;
+  }
+
+  function saveContacts(data){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
+    try{
+      if(typeof db !== 'undefined' && db){
+        db.contactSettings = data;
+        if(typeof persist === 'function') persist();
+      }
+    }catch(e){}
+  }
+
+  function cleanNum(n){ return String(n||'').replace(/[^0-9+]/g,''); }
+
+  var I = {
+    wa:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12 2a10 10 0 00-8.6 15.1L2 22l5.05-1.32A10 10 0 1012 2zm0 18.2c-1.5 0-2.95-.4-4.22-1.16l-.3-.18-3 .78.8-2.92-.2-.31A8.2 8.2 0 1120.2 12c0 4.52-3.68 8.2-8.2 8.2z"/></svg>',
+    fb:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 10-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v6.99A10 10 0 0022 12z"/></svg>',
+    ms:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.14 2 11.25c0 2.9 1.47 5.49 3.76 7.18.19.14.3.36.29.6l-.13 1.93c-.03.47.47.8.88.58l2.09-1.08c.18-.09.39-.11.59-.06 1.07.29 2.22.45 3.42.45 5.52 0 10-4.14 10-9.25S17.52 2 12 2zm1.07 12.35L10.9 12.1l-4.13 2.25 4.54-4.82 2.19 2.25 4.11-2.25-4.54 4.82z"/></svg>',
+    tg:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3c-.2-.16-.5-.2-.8-.08L2.9 11.5c-.35.14-.58.47-.58.84s.23.7.58.84l4.9 1.66 1.86 5.74c.1.32.38.54.71.56h.08c.32 0 .62-.17.79-.45l2.66-4.34 4.9 3.6c.2.15.44.22.68.22.14 0 .29-.03.42-.09.35-.16.58-.5.61-.88l2-13.9c.04-.3-.1-.6-.33-.79zM9.6 13.4l8.4-6.2-6.9 7.3-.2 3.1-1.3-4.2z"/></svg>',
+    em:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+    ph:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.13.96.37 1.9.72 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.91.35 1.85.59 2.81.72A2 2 0 0122 16.92z"/></svg>',
+    gear:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>'
+  };
+
+  function openContactModal(){
+    var old=document.getElementById('myContactOverlay');
+    if(old) old.remove();
+
+    var C = loadContacts();
+    var ov=document.createElement('div');
+    ov.id='myContactOverlay';
+    ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+
+    var card=document.createElement('div');
+    card.id='myContactCard';
+
+    var h=document.createElement('h3'); h.textContent='যোগাযোগ করুন';
+    var p=document.createElement('p'); p.textContent='নিচের যেকোনো মাধ্যমে যোগাযোগ করতে পারেন';
+    card.appendChild(h); card.appendChild(p);
+
+    function addLink(href, cls, iconSvg, label){
+      var a=document.createElement('a');
+      a.className='myContactLink '+cls;
+      a.href=href; a.target='_blank'; a.rel='noopener';
+      a.innerHTML=iconSvg+'<span>'+label+'</span><span class="arrow">›</span>';
+      card.appendChild(a);
+    }
+
+    var count=0;
+    var waNum=cleanNum(C.whatsappNumber).replace(/^\+/,'');
+    if(waNum){ addLink('https://wa.me/'+waNum,'wa',I.wa,'WhatsApp'); count++; }
+    if(C.facebookPage){ addLink(C.facebookPage,'fb',I.fb,'Facebook'); count++; }
+    if(C.messengerLink){ addLink(C.messengerLink,'ms',I.ms,'Messenger'); count++; }
+    if(C.telegramLink){ addLink(C.telegramLink,'tg',I.tg,'Telegram'); count++; }
+    if(C.email){ addLink('mailto:'+C.email,'em',I.em,'Email'); count++; }
+    if(C.phoneNumber){ addLink('tel:'+cleanNum(C.phoneNumber),'ph',I.ph,'সরাসরি কল'); count++; }
+
+    if(!count){
+      var empty=document.createElement('div');
+      empty.style.cssText='text-align:center;padding:12px;color:#68766f;font-size:13.5px;margin-bottom:8px;';
+      empty.textContent='এখনো কোনো যোগাযোগের তথ্য বসানো হয়নি। নিচের বাটনে চেপে এডমিন সেটিংস থেকে বসান।';
+      card.appendChild(empty);
+
+      var goAdm=document.createElement('button');
+      goAdm.type='button'; goAdm.className='myContactLink'; goAdm.style.cssText='justify-content:center;background:#fff8e6;color:#6b5518;border-color:#f1dfaa;';
+      goAdm.innerHTML=I.gear+'<span>এডমিন সেটিংসে যান</span>';
+      goAdm.onclick=function(){ ov.remove(); openAdminModal(); };
+      card.appendChild(goAdm);
+    }
+
+    var btn=document.createElement('button');
+    btn.id='myContactClose'; btn.type='button'; btn.textContent='বন্ধ করুন';
+    btn.onclick=function(){ ov.remove(); };
+    card.appendChild(btn);
+
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+
+  function openAdminModal(){
+    var old=document.getElementById('adminContactModal');
+    if(old) old.remove();
+
+    var C = loadContacts();
+    var ov=document.createElement('div');
+    ov.id='adminContactModal';
+    ov.onclick=function(e){ if(e.target===ov) ov.remove(); };
+
+    var card=document.createElement('div');
+    card.id='adminContactCard';
+    card.innerHTML='<h3>⚙️ এডমিন সেটিংস</h3><p class="sub">যোগাযোগের নম্বর ও লিংক আলাদা আলাদা ঘরে বসিয়ে সেভ করুন। খালি রাখলে সেই অপশন দেখাবে না।</p>'
+      +'<div class="adm-field"><label>WhatsApp নম্বর (দেশের কোড সহ)</label><input id="admWa" type="text" inputmode="tel" placeholder="যেমন: 8801712345678"></div>'
+      +'<div class="adm-field"><label>সরাসরি কলের নম্বর</label><input id="admPh" type="text" inputmode="tel" placeholder="যেমন: +8801712345678"></div>'
+      +'<div class="adm-field"><label>Facebook লিংক</label><input id="admFb" type="url" placeholder="https://facebook.com/..."></div>'
+      +'<div class="adm-field"><label>Messenger লিংক</label><input id="admMs" type="url" placeholder="https://m.me/..."></div>'
+      +'<div class="adm-field"><label>Telegram লিংক</label><input id="admTg" type="url" placeholder="https://t.me/..."></div>'
+      +'<div class="adm-field"><label>Email ঠিকানা</label><input id="admEm" type="email" placeholder="name@example.com"></div>'
+      +'<button id="admSaveBtn" type="button">সেভ করুন</button>'
+      +'<button id="admCloseBtn" type="button">বন্ধ করুন</button>'
+      +'<p id="admMsg"></p>';
+
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+
+    document.getElementById('admWa').value=C.whatsappNumber||'';
+    document.getElementById('admPh').value=C.phoneNumber||'';
+    document.getElementById('admFb').value=C.facebookPage||'';
+    document.getElementById('admMs').value=C.messengerLink||'';
+    document.getElementById('admTg').value=C.telegramLink||'';
+    document.getElementById('admEm').value=C.email||'';
+
+    document.getElementById('admCloseBtn').onclick=function(){ ov.remove(); };
+    document.getElementById('admSaveBtn').onclick=function(){
+      var data={
+        whatsappNumber: document.getElementById('admWa').value.trim(),
+        phoneNumber: document.getElementById('admPh').value.trim(),
+        facebookPage: document.getElementById('admFb').value.trim(),
+        messengerLink: document.getElementById('admMs').value.trim(),
+        telegramLink: document.getElementById('admTg').value.trim(),
+        email: document.getElementById('admEm').value.trim()
+      };
+      saveContacts(data);
+      var msg=document.getElementById('admMsg');
+      msg.style.color='#087b55';
+      msg.textContent='✓ সেভ হয়েছে! এখন "যোগাযোগ করুন" বাটনে চাপলেই নতুন তথ্য দেখাবে।';
+      setTimeout(function(){ ov.remove(); },700);
+    };
+  }
+
+  // পুরনো যোগাযোগ বাটন সরিয়ে নতুন বাটন (একই আইডি, যেন পুরনো স্ক্রিপ্ট আর না বসায়)
+  ['myContactOverlay'].forEach(function(id){ var e=document.getElementById(id); if(e) e.remove(); });
+  var oldBtn=document.getElementById('myContactBtnWrap');
+  if(oldBtn) oldBtn.remove();
+
+  function ensureContactBtn(){
+    if(document.getElementById('myContactBtnWrap')) return;
+    var foot=document.querySelector('.foot');
+    if(!foot || !foot.parentElement) return;
+
+    var sec=document.createElement('section');
+    sec.className='panel'; sec.dataset.page='more';
+    sec.style.cssText='margin:12px 0 6px;text-align:center;';
+
+    var b=document.createElement('button');
+    b.id='myContactBtnWrap'; b.type='button';
+    b.setAttribute('aria-label','যোগাযোগ করুন');
+    b.innerHTML='<span class="contact-ribbon">CONTACT US</span>'
+      +'<svg class="contact-tail" viewBox="0 0 80 28" aria-hidden="true">'
+      +'<defs><linearGradient id="ctGrad2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#66c900"/><stop offset="100%" stop-color="#4ea600"/></linearGradient></defs>'
+      +'<path d="M0,0 L80,0 L58,16 Q44,27 40,27 Q36,27 22,16 Z" fill="url(#ctGrad2)"/>'
+      +'</svg>';
+    b.onclick=openContactModal;
+    sec.appendChild(b);
+
+    // এডমিন বাটনও একই সেকশনে
+    var adm=document.createElement('button');
+    adm.id='adminContactOpenBtn';
+    adm.type='button';
+    adm.innerHTML=I.gear+'<span>⚙️ এডমিন সেটিংস (যোগাযোগের তথ্য)</span>';
+    adm.onclick=openAdminModal;
+    sec.appendChild(adm);
+
+    foot.parentElement.insertBefore(sec, foot);
+  }
+
+  window.addEventListener('load', ensureContactBtn);
+  setTimeout(ensureContactBtn, 300);
+  setTimeout(ensureContactBtn, 1000);
+  setTimeout(ensureContactBtn, 2000);
+  new MutationObserver(ensureContactBtn).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </html>
