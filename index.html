@@ -2093,4 +2093,40 @@ body .mcard .debt-summary b{display:inline!important;margin-left:4px;color:#ffe9
   d.textContent = 'Developer by shahjalal';
 })();
 </script>
+<style>
+#hName, .hero .who b { display: none !important; }
+
+#devCredit{
+  position: fixed !important;
+  top: auto !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: translateX(-50%) !important;
+  height: auto !important;
+  width: auto !important;
+  z-index: 99997 !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  color: #0b3226 !important;
+  background: rgba(255,255,255,0.9) !important;
+  padding: 2px 10px !important;
+  border-radius: 20px !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,.15) !important;
+}
+</style>
+
+<script>
+(function(){
+  var d = document.getElementById('devCredit');
+  if(!d){
+    d = document.createElement('div');
+    d.id = 'devCredit';
+    document.body.appendChild(d);
+  }
+  d.textContent = 'Developer by shahjalal';
+})();
+</script>
 </html>
