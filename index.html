@@ -1883,9 +1883,214 @@ body .mcard .debt-summary b{display:inline!important;margin-left:4px;color:#ffe9
     btn.textContent = fmt(res.total);
     clearTimeout(btn._peekTimer);
     btn._peekTimer = setTimeout(()=>{ btn.textContent = orig; }, 3000);
-
-    showModal();
   }, true);
+})();
+</script>
+<style>
+/* ব্যালেন্স দেখুন বাটন বড় ও স্ক্রিনের মাঝখানে */
+.hero > #peek{ 
+  <style>
+.hero > #peek{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:min(88%,330px)!important;
+  min-width:210px!important;
+  min-height:54px!important;
+  margin:8px auto 14px!important;
+  padding:10px 20px!important;
+  font-size:18px!important;
+  font-weight:800!important;
+  border-radius:30px!important;
+  background:#ffffffef!important;
+  color:#0b3226!important;
+  border:2px solid #0d7056!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.22)!important;
+  text-align:center!important;
+  line-height:1.25!important;
+}
+.hero > #peek.showing-balance{
+  font-size:50px!important;
+  font-weight:900!important;
+  letter-spacing:0.5px!important;
+  padding:4px 16px!important;
+}
+</style>
+<script>
+(function(){
+  function rearrange(){
+    const hero=document.querySelector('.hero');
+    const peek=document.getElementById('peek');
+    const mcard=hero?hero.querySelector('.mcard'):null;
+
+    // ১) ব্যালেন্স বাটনকে .who-এর নিচে স্ক্রিনের মাঝখানে নেওয়া
+    if(hero && peek && mcard && peek.nextElementSibling!==mcard){
+      hero.insertBefore(peek,mcard);
+    }
+
+    // ২) নাম বদলান ও খাতা মুছুন বাটন হোম থেকে সরিয়ে "আরও" পাতায় নেওয়া
+    const ren=[...document.querySelectorAll('button')].find(b=>(b.textContent||'').includes('নাম বদলান'));
+    const del=[...document.querySelectorAll('button')].find(b=>(b.textContent||'').includes('খাতা মুছুন'));
+    const prof=document.getElementById('profile');
+
+    if(ren && del && prof){
+      const row=ren.parentElement===del.parentElement?ren.parentElement:null;
+      const profSection=prof.closest('section');
+      if(row && profSection && row.parentElement!==profSection){
+        row.style.cssText='display:flex;gap:8px;margin-top:10px;flex-wrap:wrap';
+        profSection.appendChild(row);
+      }
+    }
+  }
+
+  new MutationObserver(rearrange).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('load',rearrange);
+  setTimeout(rearrange,300);
+  setTimeout(rearrange,1000);
+})();
+</script>
+<style>
+#peek{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:min(90%,340px)!important;
+  min-width:220px!important;
+  min-height:56px!important;
+  margin:-15px auto 14px!important;
+  padding:10px 20px!important;
+  font-size:19px!important;
+  font-weight:800!important;
+  border-radius:30px!important;
+  background:#ffffffef!important;
+  color:#0b3226!important;
+  border:2px solid #0d7056!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.22)!important;
+  text-align:center!important;
+  line-height:1.25!important;
+}
+#peek.showing-balance{
+  font-size:34px!important;
+  font-weight:900!important;
+  letter-spacing:0.5px!important;
+  padding:6px 16px!important;
+}
+</style>
+<script>
+(function(){
+  // পুরনো পপআপ যেন না খোলে
+  new MutationObserver(function(){
+    var ov=document.getElementById('myBalanceModalOverlay');
+    if(ov) ov.remove();
+  }).observe(document.body,{childList:true,subtree:true});
+
+  function fixPeek(){
+    var peek=document.getElementById('peek');
+    if(!peek)return;
+    var mcard=document.querySelector('.mcard');
+    var hero=document.querySelector('.hero');
+    if(hero && mcard && peek.parentElement!==hero){
+      hero.insertBefore(peek,mcard);
+    }
+  }
+
+  fixPeek();
+  setTimeout(fixPeek,300);
+  setTimeout(fixPeek,1000);
+  setTimeout(fixPeek,2000);
+
+  document.addEventListener('click',function(e){
+    var peek=e.target.closest && e.target.closest('#peek');
+    if(!peek)return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    var total=0;
+    try{
+      if(typeof walletSums==='function'){
+        var sums=walletSums();
+        Object.values(sums).forEach(function(v){total+=Number(v||0)});
+      }
+    }catch(err){}
+
+    var txt;
+    try{txt='৳ '+Number(total).toLocaleString('bn-BD',{maximumFractionDigits:2})}
+    catch(err){txt='৳ '+Number(total).toFixed(2)}
+
+    var orig=peek.dataset.orig||'৳ ব্যালেন্স দেখুন';
+    peek.dataset.orig=orig;
+    peek.textContent=txt;
+    peek.classList.add('showing-balance');
+
+    clearTimeout(peek._t);
+    peek._t=setTimeout(function(){
+      peek.textContent=orig;
+      peek.classList.remove('showing-balance');
+    },4000);
+  },true);
+})();
+</script>
+<style>
+#devCredit{
+  position:fixed!important;
+  top:calc(6px + env(safe-area-inset-top,0px))!important;
+  left:50%!important;
+  transform:translateX(-50%)!important;
+  z-index:99998!important;
+  font-size:11px!important;
+  font-weight:650!important;
+  letter-spacing:0.3px!important;
+  color:#0b3226!important;
+  background:rgba(255,255,255,0.82)!important;
+  padding:2px 10px!important;
+  border-radius:20px!important;
+  white-space:nowrap!important;
+  pointer-events:none!important;
+  box-shadow:0 1px 4px rgba(0,0,0,0.12)!important;
+}
+</style>
+
+<script>
+(function(){
+  if(document.getElementById('devCredit')) return;
+  var d=document.createElement('div');
+  d.id='devCredit';
+  d.textContent='Developer by shahjalal';
+  document.body.appendChild(d);
+})();
+</script>
+<style>
+/* উপরের "আমার হিসাব" লেখা লুকানো */
+#hName, .hero .who b { display: none !important; }
+
+/* নিচে ডেভেলপার ক্রেডিট */
+#devCredit{
+  position: fixed !important;
+  left: 50% !important;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: translateX(-50%) !important;
+  z-index: 99997 !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  color: #0b3226 !important;
+  background: rgba(255,255,255,0.88) !important;
+  padding: 2px 10px !important;
+  border-radius: 20px !important;
+  white-space: nowrap !important;
+  pointer-events: none !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,.15) !important;
+}
+</style>
+
+<script>
+(function(){
+  var d = document.getElementById('devCredit');
+  if(!d){
+    d = document.createElement('div');
+    d.id = 'devCredit';
+    document.body.appendChild(d);
+  }
+  d.textContent = 'Developer by shahjalal';
 })();
 </script>
 </html>
